@@ -425,8 +425,9 @@ function lgBaslat() {
   LGC = new LGTV(Object.assign({ host: LG.ip, keyFile: process.env.LG_ANAHTAR || '/data/lg-key', reconnect: 5000 }, LG.mac ? { mac: LG.mac } : {}));
   LGC.on('prompt', () => { LGS.istem = true; });
   LGC.on('error', e => { LGS.hata = String(e && e.message || e).slice(0, 120); console.log('LG hata:', LGS.hata); });
-  LGC.on('close', () => { LGS.guc = null; });
+  LGC.on('close', () => { LGS.guc = null; LGP = null; });
   LGC.on('connect', () => {
+    LGP = null;
     LGS.istem = false; LGS.hata = '';
     try { LGC.subscribe('ssap://audio/getVolume', (e, r) => { if (!e && r) { if (typeof r.volume === 'number') LGS.ses = r.volume; if (typeof r.muted === 'boolean') LGS.sessiz = r.muted; } }); } catch { }
     try { LGC.subscribe('ssap://com.webos.service.tvpower/power/getPowerState', (e, r) => { if (!e && r && r.state) LGS.guc = r.state; }); } catch { }
@@ -435,6 +436,16 @@ function lgBaslat() {
 function lgBilgi() {
   const acik = !!(LGC && LGC.connected) && !/standby|suspend|off/i.test(LGS.guc || '');
   return { id: 'lg:tv', ad: LG.ad, tur: 'tv', kaynak: 'LG', cevrimici: true, acik, parlaklik: null, dimmer: false, ses: LGS.ses, sessiz: LGS.sessiz };
+}
+// Kumanda tuşları, TV'nin "pointer input" soketinden gönderilir; soket bir kez açılıp saklanır.
+const LG_TUS = new Set(['UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'EXIT', 'HOME', 'MENU', 'INFO', 'PLAY', 'PAUSE', 'STOP', 'REWIND', 'FASTFORWARD', 'VOLUMEUP', 'VOLUMEDOWN', 'MUTE', 'CHANNELUP', 'CHANNELDOWN', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+let LGP = null;
+async function lgTus(ad) {
+  if (!LG_TUS.has(ad)) throw Object.assign(new Error('Bilinmeyen tuş'), { durum: 400 });
+  try {
+    if (!LGP) LGP = LGC.getSocket('ssap://com.webos.service.networkinput/getPointerInputSocket');
+    (await LGP).send('button', { name: ad });
+  } catch (e) { LGP = null; throw Object.assign(new Error('Tuş gönderilemedi: ' + String(e && e.message || e).slice(0, 80)), { durum: 502 }); }
 }
 async function lgKomut(b) {
   if (!LG.ip) throw Object.assign(new Error('LG TV bağlı değil'), { durum: 409 });
@@ -446,6 +457,7 @@ async function lgKomut(b) {
   }
   if (!LGC || !LGC.connected) throw Object.assign(new Error('TV kapalı ya da ulaşılamıyor'), { durum: 503 });
   if (b.acik === false) await LGC.request('ssap://system/turnOff');
+  if (typeof b.tus === 'string') await lgTus(b.tus);
   if (Number.isFinite(b.ses)) await LGC.request('ssap://audio/setVolume', { volume: Math.max(0, Math.min(100, Math.round(b.ses))) });
   if (Number.isFinite(b.sesDelta)) await LGC.request(b.sesDelta > 0 ? 'ssap://audio/volumeUp' : 'ssap://audio/volumeDown');
   if (typeof b.sessiz === 'boolean') await LGC.request('ssap://audio/setMute', { mute: b.sessiz });
