@@ -195,7 +195,6 @@ html.ai-mod .bal-ov,html.ai-mod .bal-t{display:none!important}
 .hint{text-align:center;color:var(--muted);font-size:11px;padding-top:8px}
 .stage-msg{position:absolute;inset:auto 0 16px;text-align:center;font-size:12px;color:var(--muted);pointer-events:none}
 .pop{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px -10px #000}
-.pop.tv{display:block;min-width:210px}.pop.tv .tvm strong{display:block;text-align:left;font-size:16px}.pop.tv .tvm small{display:block;color:var(--muted,#aab2dd);margin:2px 0 8px}.pop.tv .tvm div{display:flex;gap:6px;flex-wrap:wrap}.pop.tv .tvm button{width:auto;min-width:64px;padding:0 10px;font-size:14px}
 .pop strong{font-family:var(--f-display);font-size:22px;font-variant-numeric:tabular-nums;min-width:66px;text-align:center}
 .pop button{width:34px;height:34px;border-radius:10px;background:var(--panel-2);font-size:18px}
 .pop small{display:block;color:var(--muted);font-size:11px;text-align:center}
@@ -1097,6 +1096,7 @@ function init3D(){
     const h=ray.intersectObjects(T.HIT,false);return h.length?h[0].object.userData.id:null}
   function tap(e){const id=hitAt(e);if(!id||!ACC[id]){if(BAL.exp.size){BAL.exp.clear();BAL.kick()}return}const a=ACC[id];
     if(BAL.on&&KINDS[a.kind]&&KINDS[a.kind].light){toast('Işık düğmeleri açık: ışığın yanındaki yuvarlak düğmeden aç/kapa');return}
+    if(isTV(a)){openRemote(a);return}
     if(a.kind==='camera'){openCam(id);return}
     if(a.kind==='sensor'){toast(`${a.name}: ${sensDet(a)}`);return}
     if(a.kind==='climate'){openPop(a,e);return}
@@ -1200,8 +1200,6 @@ let pop=null;
 function closePop(){if(pop){pop.remove();pop=null}}
 function tvKomut(a,g){if(!a||!a.extId)return;if('acik' in g)a.on=g.acik;if(g.sesDelta&&typeof a.ses==='number')a.ses=Math.max(0,Math.min(100,a.ses+g.sesDelta));if('sessiz' in g)a.sessiz=g.sessiz;
   ihostIstek('/cihaz/'+encodeURIComponent(a.extId),g).catch(e=>errToast(a.name,e.message))}
-const tvHtml=a=>`<div class="tvm"><strong>${esc(a.name)}</strong><small>${a.on?'Açık':'Kapalı'}${typeof a.ses==='number'?' · Ses '+a.ses:''}${a.sessiz?' · Sessiz':''}</small><div><button data-t="acik:${a.on?0:1}">${a.on?'Kapat':'Aç'}</button><button data-t="sesDelta:-2" aria-label="Sesi azalt">Ses −</button><button data-t="sesDelta:2" aria-label="Sesi artır">Ses +</button><button data-t="sessiz:${a.sessiz?0:1}">${a.sessiz?'Sesi aç':'Sessiz'}</button><button data-t="kumanda:1">Kumanda</button></div></div>`;
-function tvTikla(a,b){const [k,v]=b.dataset.t.split(':'),g={};if(k==='sesDelta')g.sesDelta=+v;else if(k==='sessiz')g.sessiz=v==='1';else g.acik=v==='1';tvKomut(a,g)}
 function openRemote(a){
   closePop();
   const bd=document.createElement('div'),rk=document.createElement('div');bd.className='rk-bd';rk.className='rk';rk.setAttribute('role','dialog');rk.setAttribute('aria-label','TV kumandası');
@@ -1214,8 +1212,8 @@ function openRemote(a){
     [1,2,3,4].map(n=>B('giris:HDMI_'+n,'HDMI '+n)).join('')+'</div>'+
     '<div class="rk-g">'+B('uygulama:netflix','Netflix')+B('uygulama:youtube.leanback.v4','YouTube')+B('uygulama:com.apple.appletv','Apple TV')+'</div>';
   rk.querySelector('strong').textContent=a.name||'TV';
-  const kapat=()=>{bd.remove();rk.remove()};bd.onclick=kapat;
-  rk.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const s=b.dataset.k,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
+  const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
+  rk.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||erken())return;const s=b.dataset.k,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
     if(s==='x')return kapat();
     if(navigator.vibrate)navigator.vibrate(12);
     tvKomut(ACC[a.id]||a,k==='guc'?{acik:v==='1'}:{[k]:v})};
@@ -1223,9 +1221,6 @@ function openRemote(a){
 }
 function openPop(a,e){closePop();const wrap=$('.stage-wrap'),r=wrap.getBoundingClientRect();
   pop=document.createElement('div');pop.className='pop';
-  if(isTV(a)){pop.className='pop tv';const dr=()=>{pop.innerHTML=tvHtml(ACC[a.id])};dr();wrap.appendChild(pop);
-    const x=Math.min(Math.max(8,e.clientX-r.left-110),r.width-230),y=Math.max(8,e.clientY-r.top-100);pop.style.left=x+'px';pop.style.top=y+'px';
-    pop.addEventListener('click',ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;if(b.dataset.t==='kumanda:1')return openRemote(ACC[a.id]);tvTikla(ACC[a.id],b);setTimeout(dr,60)});return}
   const draw=()=>{const v=(ACC[a.id]?.setT??22);pop.innerHTML=`<button data-d="-0.5" aria-label="Azalt">−</button><div><strong>${v.toFixed(1).replace('.',',')}°</strong><small>${esc(a.name)}</small></div><button data-d="0.5" aria-label="Artır">+</button>`};
   draw();wrap.appendChild(pop);
   const x=Math.min(Math.max(8,e.clientX-r.left-90),r.width-200),y=Math.max(8,e.clientY-r.top-80);pop.style.left=x+'px';pop.style.top=y+'px';
@@ -1922,7 +1917,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     if(v&&!running){running=true;requestAnimationFrame(tick)}}
   btn.onclick=()=>set(!on);
   const isInfo=a=>a.kind==='camera'||a.kind==='climate'||a.kind==='sensor'||isTV(a);
-  const info=(a,ev)=>{if(a.kind==='camera')openCam(a.id);else if(BAL.sheet)BAL.sheet(a);else if(a.kind==='climate'||isTV(a))openPop(a,ev);else toast(a.name+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'))};
+  const info=(a,ev)=>{if(isTV(a))openRemote(a);else if(a.kind==='camera')openCam(a.id);else if(BAL.sheet)BAL.sheet(a);else if(a.kind==='climate')openPop(a,ev);else toast(a.name+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'))};
   function mark(id){let m=marks[id];if(m)return m;
     const b=document.createElement('button');b.type='button';b.className='bal-m';
     const l=document.createElement('div');l.className='bal-l';l.setAttribute('aria-hidden','true');
@@ -2099,7 +2094,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
         if(!t||!a.dim)return;if(Math.abs(e.clientX-sx)>10)mv=true;if(mv){const r=b.getBoundingClientRect();cur=Math.max(5,Math.min(100,Math.round((e.clientX-r.left)/r.width*20)*5));paint()}});
       b.addEventListener('pointerup',()=>{clearTimeout(lp);lp=null;if(long){long=false;return}if(sx==null)return;const was=mv;sx=null;busy=false;lastLocal=Date.now();
         if(was){patchAcc(a.id,a.on?{bri:cur}:{on:true,bri:cur});paint();return}
-        if(!t){if(isTV(a))openSheet(a);else if(a.kind==='camera')openCam(a.id);else if(a.kind==='climate')toast('Termostat ayarlardan yönetilir');else toast((a.name||'')+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'));return}
+        if(!t){if(isTV(a))openRemote(a);else if(a.kind==='camera')openCam(a.id);else if(a.kind==='climate')toast('Termostat ayarlardan yönetilir');else toast((a.name||'')+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'));return}
         const now=!a.on;patchAcc(a.id,{on:now});b.classList.remove('fx');void b.offsetWidth;b.classList.add('fx');paint();refreshCounts()});
       b.addEventListener('pointercancel',()=>{clearTimeout(lp);lp=null;sx=null;busy=false});
       gt.appendChild(b)});return gt}
@@ -2135,7 +2130,6 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     if(t)h+='<button class="ph-sh-b" data-a="tog">'+(a.kind==='cover'?(a.on?'Perdeyi kapat':'Perdeyi aç'):(a.on?'Kapat':'Aç'))+'</button>';
     if(t&&a.dim)h+='<div class="ph-sh-sl"><input type="range" min="5" max="100" step="5" value="'+(a.bri??100)+'" aria-label="Parlaklık"><b>'+(a.bri??100)+'%</b></div>';
     if(a.kind==='climate'){const sT=a.setT??22;h+='<div class="ph-sh-t"><button data-a="d-0.5" aria-label="Azalt">−</button><b>'+fx2(sT)+'°</b><button data-a="d0.5" aria-label="Artır">+</button></div>'+(typeof a.curT==='number'?'<p class="ph-sh-n">Şu an '+fx2(a.curT)+'°</p>':'')+'<button class="ph-sh-b" data-a="cl">'+(a.on!==false?'Kapat':'Aç')+'</button>'}
-    if(isTV(a))h+='<button class="ph-sh-b" data-a="rk">Kumanda</button><button class="ph-sh-b" data-a="t-acik:'+(a.on?0:1)+'">'+(a.on?'Kapat':'Aç')+'</button><div class="ph-sh-t"><button data-a="t-sesDelta:-2" aria-label="Ses azalt">−</button><b>Ses '+(typeof a.ses==="number"?a.ses:"–")+'</b><button data-a="t-sesDelta:2" aria-label="Ses artır">+</button></div><button class="ph-sh-b" data-a="t-sessiz:'+(a.sessiz?0:1)+'">'+(a.sessiz?'Sesi aç':'Sessiz')+'</button>';
     if(a.kind==='camera')h+='<button class="ph-sh-b" data-a="cam">Canlı görüntüyü aç</button>';
     if(a.kind==='sensor')h+='<p class="ph-sh-n">'+esc(sensDet(a))+'</p>';
     h+='<div class="ph-sh-r"><button data-a="fav">'+(isF?'★ Favoriden çıkar':'☆ Favori')+'</button><button data-a="mv-1">← Önce</button><button data-a="mv1">Sonra →</button></div><div class="ph-sh-r"><button data-a="x">Kapat</button></div>';
@@ -2143,8 +2137,6 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     const r=sh.querySelector('input[type=range]');if(r){r.oninput=()=>{r.nextSibling.textContent=r.value+'%'};r.onchange=()=>{lastLocal=Date.now();patchAcc(a.id,{on:true,bri:+r.value});drawS()}}}
   sh.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||!shA)return;const a=shA,k=b.dataset.a;lastLocal=Date.now();
     if(k==='x')return closeS();
-    if(k==='rk'){closeS();return openRemote(a)}
-    if(k.slice(0,2)==='t-'){tvTikla(a,{dataset:{t:k.slice(2)}});setTimeout(drawS,60);return}
     if(k==='tog'){patchAcc(a.id,{on:!a.on});drawS()}
     else if(k==='cl'){patchAcc(a.id,{on:a.on===false});drawS()}
     else if(k[0]==='d'){const v=Math.max(5,Math.min(30,(a.setT??22)+ +k.slice(1)));a.setT=v;drawS();clearTimeout(tT);tT=setTimeout(()=>patchAcc(a.id,{setT:v}),500)}
