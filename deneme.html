@@ -301,12 +301,30 @@ html.ph #view-kontrol{position:relative}#phModBtn{position:absolute;top:0;left:0
 .ph-sh-r{display:flex;gap:8px;margin-top:6px}.ph-sh-r button{flex:1;min-height:46px;border-radius:12px;background:#1d2858;border:1px solid #34437f;color:#e8ebff;font-size:14px;font-weight:600}
 .ph-sh-sl{display:flex;align-items:center;gap:12px;margin:0 0 12px}.ph-sh-sl input{flex:1;min-height:44px;accent-color:#ffbf5e}.ph-sh-sl b{min-width:48px;text-align:right;font-size:18px}
 .ph-sh-t{display:flex;align-items:center;justify-content:center;gap:18px;margin:0 0 12px}.ph-sh-t button{width:64px;height:56px;border-radius:14px;background:#26346e;color:#fff;font-size:26px}.ph-sh-t b{font-size:32px;min-width:110px;text-align:center}
-.rk-bd{position:fixed;inset:0;z-index:89;background:#000a}
-.rk{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:420px;max-height:94dvh;overflow:auto;z-index:90;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#141a3d;border:1px solid #2a3260;border-radius:22px 22px 0 0;color:#e8ebff;touch-action:manipulation}
-.rk button{min-height:50px;border-radius:14px;background:#26346e;color:#fff;font-size:15px;font-weight:700;border:0}.rk button:active{background:#4155b8}
-.rk-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.rk-h strong{flex:1;font-size:19px;text-align:left}.rk-h button{padding:0 16px}
-.rk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.rk-g4{grid-template-columns:repeat(4,1fr)}
-.rk-yon{max-width:300px;margin-left:auto;margin-right:auto}.rk .rk-yon button{min-height:64px;font-size:24px}.rk .rk-yon .rk-ok{background:#3a4fc0;font-size:18px}
+.rk-bd{position:fixed;inset:0;z-index:89;background:#000b;backdrop-filter:blur(3px)}
+.rk{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:430px;max-height:94dvh;overflow:auto;z-index:90;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b1f27,#121419);border:1px solid #2a2f3a;border-radius:26px 26px 0 0;color:#e7eaf0;touch-action:manipulation;box-shadow:0 -12px 44px #0008}
+.rk button{-webkit-tap-highlight-color:transparent;appearance:none;background:linear-gradient(180deg,#2c313c,#232833);color:#e7eaf0;font-size:13px;font-weight:600;border:1px solid #363c49;border-radius:16px;min-height:50px;box-shadow:inset 0 1px 0 #ffffff0d,0 2px 6px #0004;transition:background .08s,transform .05s}
+.rk button:active{background:linear-gradient(180deg,#3b4bd6,#2f3dc0);border-color:#4a59e0;transform:translateY(1px)}
+.rk-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.rk-h strong{flex:1;font-size:18px;font-weight:700;text-align:left;letter-spacing:.2px;color:#f1f3f8}
+.rk-h button{min-height:40px;width:40px;padding:0;border-radius:50%;font-size:16px;flex:0 0 auto}
+.rk-top{display:flex;gap:10px;margin-bottom:14px}
+.rk-top button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;border-radius:18px;font-size:10.5px;color:#aeb6c4}
+.rk-top button b{font-size:20px;font-weight:400;line-height:1;color:#e7eaf0}
+.rk-top button:active,.rk-top button:active b{color:#fff}
+.rk-mid{display:grid;grid-template-columns:60px 1fr 60px;gap:12px;align-items:center;margin-bottom:12px}
+.rk-dial{position:relative;aspect-ratio:1;max-width:210px;width:100%;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 36%,#2c3242,#181c24 72%);border:1px solid #323847;box-shadow:0 5px 16px #0006,inset 0 1px 0 #ffffff12}
+.rk-dial button{position:absolute;background:none;border:0;box-shadow:none;color:#c9cfdb;font-size:18px;min-height:0;padding:16px}
+.rk-dial button:active{background:none;transform:none;color:#8aa0ff}
+.rk-dial .du{top:2px;left:50%;transform:translateX(-50%)}.rk-dial .dd{bottom:2px;left:50%;transform:translateX(-50%)}
+.rk-dial .dl{left:2px;top:50%;transform:translateY(-50%)}.rk-dial .dr{right:2px;top:50%;transform:translateY(-50%)}
+.rk-dial .dok{left:50%;top:50%;transform:translate(-50%,-50%);width:44%;height:44%;border-radius:50%;background:linear-gradient(180deg,#333a49,#262c38);border:1px solid #3d4556;color:#fff;font-size:14px;font-weight:700;padding:0;box-shadow:0 3px 10px #0007,inset 0 1px 0 #ffffff14}
+.rk-dial .dok:active{background:linear-gradient(180deg,#3b4bd6,#2f3dc0);transform:translate(-50%,-50%);color:#fff}
+.rk-rock{display:flex;flex-direction:column;align-items:stretch;border:1px solid #363c49;border-radius:30px;overflow:hidden;background:#20252f;min-height:150px;box-shadow:inset 0 1px 0 #ffffff0d}
+.rk-rock button{border:0;border-radius:0;box-shadow:none;background:none;flex:1;font-size:22px;color:#dfe3ea}
+.rk-rock button:active{background:#3b4bd6;transform:none}
+.rk-rock span{flex:0 0 auto;text-align:center;font-size:9.5px;color:#7b8396;padding:3px 0;letter-spacing:1.5px}
+.rk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px}.rk-g4{grid-template-columns:repeat(4,1fr)}
 .ph-sh-n{color:#aab2dd;font-size:14px;margin:0 0 12px}
 
 .med{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:10px}
@@ -1214,12 +1232,16 @@ function openRemote(a){
   closePop();
   const bd=document.createElement('div'),rk=document.createElement('div');bd.className='rk-bd';rk.className='rk';rk.setAttribute('role','dialog');rk.setAttribute('aria-label','TV kumandası');
   const B=(g,l,ad,c)=>'<button type="button" data-k="'+g+'"'+(ad?' aria-label="'+ad+'"':'')+(c?' class="'+c+'"':'')+'>'+l+'</button>',T_=(k,l,ad,c)=>B('tus:'+k,l,ad,c),bos='<span></span>';
-  rk.innerHTML='<div class="rk-h"><strong></strong>'+B('guc:1','Aç')+B('guc:0','Kapat')+B('x','✕','Kumandayı kapat')+'</div>'+
-    '<div class="rk-g rk-yon">'+bos+T_('UP','▲','Yukarı')+bos+T_('LEFT','◀','Sol')+T_('ENTER','Tamam','','rk-ok')+T_('RIGHT','▶','Sağ')+bos+T_('DOWN','▼','Aşağı')+bos+'</div>'+
-    '<div class="rk-g">'+T_('BACK','Geri')+T_('HOME','Ana ekran')+T_('MENU','Ayarlar')+
-    T_('VOLUMEUP','Ses +')+T_('MUTE','Sessiz')+T_('CHANNELUP','Kanal +')+T_('VOLUMEDOWN','Ses −')+T_('INFO','Bilgi')+T_('CHANNELDOWN','Kanal −')+'</div>'+
-    '<div class="rk-g rk-g4">'+T_('REWIND','⏪','Geri sar')+T_('PLAY','▶︎','Oynat')+T_('PAUSE','⏸︎','Duraklat')+T_('FASTFORWARD','⏩','İleri sar')+
-    [1,2,3,4].map(n=>B('giris:HDMI_'+n,'HDMI '+n)).join('')+'</div>'+
+  rk.innerHTML='<div class="rk-h"><strong></strong>'+B('x','✕','Kumandayı kapat')+'</div>'+
+    '<div class="rk-top">'+B('guc:1','<b>⏻</b>Aç','Aç')+B('guc:0','<b>⏼</b>Kapat','Kapat')+T_('HOME','<b>⌂</b>Ana','Ana ekran')+T_('MUTE','<b>⊘</b>Sessiz','Sessiz')+'</div>'+
+    '<div class="rk-mid">'+
+      '<div class="rk-rock">'+T_('VOLUMEUP','+','Ses +')+'<span>SES</span>'+T_('VOLUMEDOWN','−','Ses −')+'</div>'+
+      '<div class="rk-dial">'+T_('UP','▲','Yukarı','du')+T_('LEFT','◀','Sol','dl')+T_('ENTER','OK','Tamam','dok')+T_('RIGHT','▶','Sağ','dr')+T_('DOWN','▼','Aşağı','dd')+'</div>'+
+      '<div class="rk-rock">'+T_('CHANNELUP','∧','Kanal +')+'<span>KANAL</span>'+T_('CHANNELDOWN','∨','Kanal −')+'</div>'+
+    '</div>'+
+    '<div class="rk-g">'+T_('BACK','Geri')+T_('MENU','Menü')+T_('INFO','Bilgi')+'</div>'+
+    '<div class="rk-g4">'+T_('REWIND','◀◀','Geri sar')+T_('PLAY','▶','Oynat')+T_('PAUSE','❙❙','Duraklat')+T_('FASTFORWARD','▶▶','İleri sar')+'</div>'+
+    '<div class="rk-g4">'+[1,2,3,4].map(n=>B('giris:HDMI_'+n,'HDMI '+n)).join('')+'</div>'+
     '<div class="rk-g">'+B('uygulama:netflix','Netflix')+B('uygulama:youtube.leanback.v4','YouTube')+B('uygulama:com.apple.appletv','Apple TV')+'</div>';
   rk.querySelector('strong').textContent=a.name||'TV';
   const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
@@ -1237,15 +1259,18 @@ function openDtRemote(a){
   const bd=document.createElement('div'),rk=document.createElement('div');bd.className='rk-bd';rk.className='rk';rk.setAttribute('role','dialog');rk.setAttribute('aria-label','Digiturk kumandası');
   const T=(tus,l,ad,c)=>'<button type="button" data-t="'+tus+'"'+(ad?' aria-label="'+ad+'"':'')+(c?' class="'+c+'"':'')+'>'+l+'</button>',bos='<span></span>';
   const rakam=[['One','1'],['Two','2'],['Three','3'],['Four','4'],['Five','5'],['Six','6'],['Seven','7'],['Eight','8'],['Nine','9']];
-  rk.innerHTML='<div class="rk-h"><strong></strong>'+T('Standby','Aç/Kapat','Aç/Kapat')+'<button type="button" data-x="1" aria-label="Kumandayı kapat">✕</button></div>'+
-    '<div class="rk-g">'+T('Guide','Rehber')+T('Info','Bilgi')+T('OPTS','Seçenek')+'</div>'+
-    '<div class="rk-g rk-yon">'+bos+T('Up','▲','Yukarı')+bos+T('Left','◀','Sol')+T('OK','Tamam','','rk-ok')+T('Right','▶','Sağ')+bos+T('Down','▼','Aşağı')+bos+'</div>'+
-    '<div class="rk-g">'+T('Back','Geri')+T('Mode','Mod')+T('VOD','VOD')+
-    T('ProgramUp','Kanal +')+T('VolumeUp','Ses +')+T('Mute','Sessiz')+T('ProgramDown','Kanal −')+T('VolumeDown','Ses −')+T('IQ','IQ')+'</div>'+
-    '<div class="rk-g">'+rakam.map(([t,l])=>T(t,l)).join('')+bos+T('Zero','0')+bos+'</div>'+
-    '<div class="rk-g rk-g4">'+T('Rewind','⏪','Geri sar')+T('PlayPause','▶︎❙❙','Oynat/Duraklat')+T('FForward','⏩','İleri sar')+T('Stop','⏹︎','Durdur')+'</div>'+
-    '<div class="rk-g rk-g4">'+T('Record','● Kayıt')+T('RecList','Kayıtlar')+T('RecTimer','Zamanlayıcı')+T('Favourites','Favori')+'</div>'+
-    '<div class="rk-g rk-g4"><button type="button" data-t="Red" style="background:#c0392b">Kırmızı</button><button type="button" data-t="Green" style="background:#1e8449">Yeşil</button><button type="button" data-t="Yellow" style="background:#b7950b">Sarı</button><button type="button" data-t="Blue" style="background:#2471a3">Mavi</button></div>';
+  rk.innerHTML='<div class="rk-h"><strong></strong><button type="button" data-x="1" aria-label="Kumandayı kapat">✕</button></div>'+
+    '<div class="rk-top">'+T('Standby','<b>⏻</b>Aç/Kapat','Aç/Kapat')+T('Guide','<b>▦</b>Rehber','Rehber')+T('Info','<b>ⓘ</b>Bilgi','Bilgi')+T('OPTS','<b>☰</b>Seçenek','Seçenek')+'</div>'+
+    '<div class="rk-mid">'+
+      '<div class="rk-rock">'+T('VolumeUp','+','Ses +')+'<span>SES</span>'+T('VolumeDown','−','Ses −')+'</div>'+
+      '<div class="rk-dial">'+T('Up','▲','Yukarı','du')+T('Left','◀','Sol','dl')+T('OK','OK','Tamam','dok')+T('Right','▶','Sağ','dr')+T('Down','▼','Aşağı','dd')+'</div>'+
+      '<div class="rk-rock">'+T('ProgramUp','∧','Kanal +')+'<span>KANAL</span>'+T('ProgramDown','∨','Kanal −')+'</div>'+
+    '</div>'+
+    '<div class="rk-g">'+T('Back','Geri')+T('Mode','Mod')+T('VOD','VOD')+'</div>'+
+    '<div class="rk-g">'+rakam.map(([t,l])=>T(t,l)).join('')+T('IQ','IQ')+T('Zero','0')+T('Mute','Sessiz')+'</div>'+
+    '<div class="rk-g4">'+T('Rewind','◀◀','Geri sar')+T('PlayPause','▶ ❙❙','Oynat/Duraklat')+T('FForward','▶▶','İleri sar')+T('Stop','■','Durdur')+'</div>'+
+    '<div class="rk-g4">'+T('Record','● Kayıt')+T('RecList','Kayıtlar')+T('RecTimer','Zmnlyc.')+T('Favourites','Favori')+'</div>'+
+    '<div class="rk-g4"><button type="button" data-t="Red" style="background:#c0392b;border-color:#e0604f">Kırmızı</button><button type="button" data-t="Green" style="background:#1e8449;border-color:#2ecc71">Yeşil</button><button type="button" data-t="Yellow" style="background:#b7950b;border-color:#f1c40f">Sarı</button><button type="button" data-t="Blue" style="background:#2471a3;border-color:#3498db">Mavi</button></div>';
   rk.querySelector('strong').textContent=a.name||'Digiturk';
   const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
   rk.onclick=e=>{const b=e.target.closest('button');if(!b||erken())return;
