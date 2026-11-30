@@ -1226,6 +1226,7 @@ function openRemote(a){
   rk.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||erken())return;const s=b.dataset.k,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
     if(s==='x')return kapat();
     if(navigator.vibrate)navigator.vibrate(12);
+    if(k==='tus'&&(v==='CHANNELUP'||v==='CHANNELDOWN'))return dtGonder({},{tus:v==='CHANNELUP'?'ProgramUp':'ProgramDown'});
     tvKomut(ACC[a.id]||a,k==='guc'?{acik:v==='1'}:{[k]:v})};
   document.body.append(bd,rk);
 }
