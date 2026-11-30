@@ -466,6 +466,74 @@ async function lgKomut(b) {
 }
 setTimeout(lgBaslat, 3000);
 
+// ---- Digiturk uydu alıcısı (Humax/Companion Device Server): karşılıklı TLS + eşleştirme belirteci.
+// Sertifika, anahtar ve belirteç /data'da durur (herkese açık depoya girmez); kullanıcı bir kez kurar.
+const https = require('https');
+const DT_DOSYA = process.env.DT_DOSYA || '/data/digiturk.json';
+const DT_CERT = '/data/digiturk-cert.pem', DT_KEY = '/data/digiturk-key.pem';
+const DT_UA = 'AksiCompanion', DT_PORT = 46790;
+// Kutunun kabul ettiği tuş adları (başına "Key" eklenir)
+const DT_TUS = new Set(['Back', 'Blue', 'Bookmark', 'Down', 'Eight', 'Favourites', 'FForward', 'Five', 'Four', 'Green', 'Guide', 'Info', 'IQ', 'Lang', 'Left', 'Mode', 'Mute', 'Nine', 'OK', 'One', 'OPTS', 'PlayPause', 'PP', 'ProgramDown', 'ProgramUp', 'RecList', 'Record', 'RecTimer', 'Red', 'Rewind', 'Right', 'Seven', 'Six', 'Standby', 'Stop', 'Three', 'Two', 'Up', 'VOD', 'VolumeDown', 'VolumeUp', 'Yellow', 'Zero']);
+const DT_RAKAM = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+let DT = { ip: '', token: '', ad: 'Digiturk' };
+try { DT = Object.assign(DT, JSON.parse(fs.readFileSync(DT_DOSYA, 'utf8'))); } catch { }
+let dtCert = null, dtKey = null;
+function dtYukle() { try { dtCert = fs.readFileSync(DT_CERT); dtKey = fs.readFileSync(DT_KEY); } catch { dtCert = dtKey = null; } }
+dtYukle();
+const dtKaydet = () => { try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_DOSYA, JSON.stringify({ ip: DT.ip, token: DT.token, ad: DT.ad })); } catch { } };
+// Kutuya HTTPS isteği (self-signed; istemci sertifikası sunulur)
+function dtIstek(yontem, yol, { token = true, govde = null } = {}) {
+  return new Promise((ok, red) => {
+    if (!DT.ip) return red(Object.assign(new Error('Digiturk bağlı değil'), { durum: 409 }));
+    if (!dtCert || !dtKey) return red(Object.assign(new Error('Digiturk sertifikası yüklü değil (kurulum gerekli)'), { durum: 409 }));
+    const basliklar = { 'User-Agent': DT_UA };
+    if (token && DT.token) basliklar['Authorization'] = DT.token;
+    if (govde != null) { basliklar['Content-Type'] = 'application/x-www-form-urlencoded'; basliklar['Content-Length'] = Buffer.byteLength(govde); }
+    const istek = https.request({ host: DT.ip, port: DT_PORT, method: yontem, path: yol, headers: basliklar, cert: dtCert, key: dtKey, rejectUnauthorized: false, minVersion: 'TLSv1.2', timeout: 5000 }, (r) => {
+      let v = ''; r.on('data', c => v += c); r.on('end', () => ok({ kod: r.statusCode, govde: v }));
+    });
+    istek.on('error', e => red(Object.assign(new Error('Kutuya ulaşılamadı: ' + e.code), { durum: 502 })));
+    istek.on('timeout', () => { istek.destroy(); red(Object.assign(new Error('Kutu yanıt vermedi'), { durum: 504 })); });
+    if (govde != null) istek.write(govde); istek.end();
+  });
+}
+function dtBilgi() {
+  return { id: 'dt:stb', ad: DT.ad, tur: 'tv', kaynak: 'Digiturk', cevrimici: !!DT.token, acik: true, parlaklik: null, dimmer: false, uydu: true };
+}
+async function dtKomut(b) {
+  if (!DT.token) throw Object.assign(new Error('Digiturk eşleşmemiş'), { durum: 409 });
+  const gonder = async (tus) => {
+    const r = await dtIstek('POST', '/control/rcu', { govde: 'keypress=Key' + tus });
+    if (r.kod === 401) throw Object.assign(new Error('Eşleştirme geçersiz, yeniden eşleştir'), { durum: 401 });
+    if (r.kod >= 400) throw Object.assign(new Error('Komut reddedildi (' + r.kod + ')'), { durum: 502 });
+  };
+  if (typeof b.tus === 'string') {
+    if (!DT_TUS.has(b.tus)) throw Object.assign(new Error('Bilinmeyen tuş'), { durum: 400 });
+    await gonder(b.tus);
+  }
+  if (b.kanal != null && String(b.kanal).match(/^\d{1,4}$/)) {
+    for (const d of String(b.kanal)) { await gonder(DT_RAKAM[+d]); await new Promise(r => setTimeout(r, 250)); }
+    await gonder('OK');
+  }
+}
+// Eşleştirme: kod al (kutu TV'de onay gösterir) → kullanıcı onaylayınca belirteç gelir. ~28 sn boyunca dener.
+async function dtEslestir() {
+  if (!DT.ip || !dtCert) throw Object.assign(new Error('Önce IP ve sertifika kur'), { durum: 409 });
+  const t0 = Date.now(); let kod = null, kodT = 0, exp = 30;
+  while (Date.now() - t0 < 28000) {
+    if (!kod || (Date.now() - kodT) / 1000 > exp - 4) {
+      const r = await dtIstek('GET', '/authorize/token', { token: false });
+      try { const j = JSON.parse(r.govde); kod = j.code; exp = j.expiration || 30; kodT = Date.now(); } catch { throw Object.assign(new Error('Kod alınamadı'), { durum: 502 }); }
+    }
+    const p = await dtIstek('GET', '/authorize/token?code=' + kod + '&sourceClientCode=' + kod, { token: false });
+    if (p.govde.includes('token')) { try { DT.token = JSON.parse(p.govde).token; dtKaydet(); return { ok: true }; } catch { } }
+    if (/rejected/i.test(p.govde)) throw Object.assign(new Error('Eşleştirme TV’de reddedildi'), { durum: 403 });
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  throw Object.assign(new Error('Onay gelmedi (TV’de çıkan isteği kabul et ve tekrar dene)'), { durum: 408 });
+}
+setTimeout(() => { if (DT.ip && DT.token) dtIstek('GET', '/system/version').catch(() => { }); }, 4000);
+
 // ---- HTTP
 function yanit(res, durum, veri) {
   const orj = res.orj;
@@ -528,6 +596,31 @@ http.createServer(async (req, res) => {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
       return yanit(res, 200, { ip: LG.ip || null, bagli: !!(LGC && LGC.connected), istem: LGS.istem, hata: LGS.hata, guc: LGS.guc, ses: LGS.ses, sessiz: LGS.sessiz });
     }
+    if (yol === '/digiturk/giris' && req.method === 'POST') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      const b = await govdeOku(req), ip = String(b.ip || '').trim();
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return yanit(res, 400, { hata: 'Geçerli bir IP yaz (ör. 192.168.68.100)' });
+      DT.ip = ip; if (b.ad) DT.ad = String(b.ad).slice(0, 40);
+      // Sertifika paketi (cert + key birlikte) verildiyse /data'ya ayrıştır
+      if (typeof b.pem === 'string' && b.pem.includes('BEGIN')) {
+        const cert = (b.pem.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/) || [])[0];
+        const key = (b.pem.match(/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC )?PRIVATE KEY-----/) || [])[0];
+        if (!cert || !key) return yanit(res, 400, { hata: 'Sertifika paketinde cert ya da anahtar bulunamadı' });
+        try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_CERT, cert, { mode: 0o600 }); fs.writeFileSync(DT_KEY, key, { mode: 0o600 }); } catch { }
+        dtYukle();
+      }
+      dtKaydet();
+      if (!dtCert || !dtKey) return yanit(res, 200, { ok: true, kurulu: false, uyari: 'IP kaydedildi; sertifika paketini de gönder' });
+      return yanit(res, 200, { ok: true, kurulu: true });
+    }
+    if (yol === '/digiturk/eslestir' && req.method === 'POST') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      return yanit(res, 200, await dtEslestir());
+    }
+    if (yol === '/digiturk/durum' && req.method === 'GET') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      return yanit(res, 200, { ip: DT.ip || null, kurulu: !!(dtCert && dtKey), eslesti: !!DT.token });
+    }
     if (yol === '/meross/giris' && req.method === 'POST') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
       return yanit(res, 200, await mrBaglan(await govdeOku(req)));
@@ -547,13 +640,15 @@ http.createServer(async (req, res) => {
       istekGeldi(); const simdi = Date.now();
       const ih = ON.ih.l, mr = ON.mr.l, cs = ON.cs.l.slice();
       if (LG.ip) cs.push(lgBilgi());
-      return yanit(res, 200, { ms: MS.son, mod: hizliMi() ? 'hizli' : 'yavas', yas: { ih: ON.ih.t ? simdi - ON.ih.t : null, mr: ON.mr.t ? simdi - ON.mr.t : null, cs: ON.cs.t ? simdi - ON.cs.t : null }, eski: !!(cubeToken && (!ON.ih.t || simdi - ON.ih.t > 20000)), cihazlar: ih.concat(mr, cs), meross: { bagli: !!MR.key, cihaz: MR.cihazlar.length }, cosa: { bagli: !!CS.eposta, cihaz: CS.cihazlar.length }, lg: { ip: LG.ip || null, bagli: !!(LGC && LGC.connected), istem: LGS.istem } });
+      if (DT.ip && DT.token) cs.push(dtBilgi());
+      return yanit(res, 200, { ms: MS.son, mod: hizliMi() ? 'hizli' : 'yavas', yas: { ih: ON.ih.t ? simdi - ON.ih.t : null, mr: ON.mr.t ? simdi - ON.mr.t : null, cs: ON.cs.t ? simdi - ON.cs.t : null }, eski: !!(cubeToken && (!ON.ih.t || simdi - ON.ih.t > 20000)), cihazlar: ih.concat(mr, cs), meross: { bagli: !!MR.key, cihaz: MR.cihazlar.length }, cosa: { bagli: !!CS.eposta, cihaz: CS.cihazlar.length }, lg: { ip: LG.ip || null, bagli: !!(LGC && LGC.connected), istem: LGS.istem }, digiturk: { ip: DT.ip || null, kurulu: !!(dtCert && dtKey), eslesti: !!DT.token } });
     }
     const m = yol.match(/^\/cihaz\/([^/]+)$/);
     if (m && req.method === 'POST') {
       istekGeldi(); const b = await govdeOku(req), state = {}, t0 = Date.now();
       const kimlik = decodeURIComponent(m[1]);
       if (kimlik.startsWith('lg:')) { await lgKomut(b); return yanit(res, 200, { ok: true, ms: MS.son = Date.now() - t0 }); }
+      if (kimlik.startsWith('dt:')) { await dtKomut(b); return yanit(res, 200, { ok: true, ms: MS.son = Date.now() - t0 }); }
       if (kimlik.startsWith('cosa:')) {
         if (!Number.isFinite(b.hedef) && typeof b.acik !== 'boolean') return yanit(res, 400, { hata: 'hedef ya da acik gerekli' });
         await csKomut(kimlik, b); onYaz(kimlik, b); return yanit(res, 200, { ok: true, ms: MS.son = Date.now() - t0 });

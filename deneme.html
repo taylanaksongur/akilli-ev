@@ -460,6 +460,13 @@ html:not(.ph) .room-views{margin:10px auto 0}html:not(.ph) .floors button[aria-p
         <p class="note">Bağlan’a basınca TV ekranında bir izin sorusu çıkar, <b>Evet</b> de. TV’yi uzaktan açmak için TV ayarında “Wi-Fi ile aç / Mobil TV Aç” seçeneği açık olmalı. Sonra Ayarlar’da <b>Priz</b> türünde aksesuar ekleyip kaynak olarak “LG”yi seç; balonuyla TV’yi aç/kapatırsın.</p>
       </div>
       <div class="card conn">
+        <h3>Digiturk uydu alıcısı bağlantısı</h3>
+        <label class="f" for="dtIp">Kutunun IP adresi<input type="text" id="dtIp" inputmode="decimal" autocomplete="off" placeholder="ör. 192.168.68.100"></label>
+        <label class="f" for="dtPem">Sertifika paketi (ilk kurulumda bir kez yapıştır)<textarea id="dtPem" rows="4" autocomplete="off" spellcheck="false" placeholder="-----BEGIN CERTIFICATE----- ... -----END PRIVATE KEY-----" style="width:100%;font-family:monospace;font-size:11px"></textarea></label>
+        <div class="row"><button class="btn" id="dtKurBtn" type="button">Kaydet</button><button class="btn" id="dtEslesBtn" type="button">Eşleştir</button><span class="note" id="dtMsg">Bağlı değil</span></div>
+        <p class="note">Önce IP ve sertifika paketini yapıştırıp <b>Kaydet</b>’e bas (sertifika iHost’un diskinde durur, panelde kalmaz). Sonra <b>Eşleştir</b>’e bas; TV’de çıkan onay isteğini <b>kabul et</b>. Sonra Ayarlar’da <b>Priz</b> türünde aksesuar ekleyip kaynak olarak “Digiturk” seç; balonuna dokununca kumanda açılır.</p>
+      </div>
+      <div class="card conn">
         <h3>Cosa termostat bağlantısı</h3>
         <label class="f" for="cosaMail">Cosa hesabı e-posta<input type="email" id="cosaMail" autocomplete="off" autocapitalize="off" placeholder="Cosa uygulamasındaki e-posta"></label>
         <label class="f" for="cosaPass">Cosa şifresi<input type="password" id="cosaPass" autocomplete="off" placeholder="iHost köprüsüne iletilir, panelde saklanmaz"></label>
@@ -586,13 +593,16 @@ const KINDS={
   climate:{label:'Termostat',n:1,c:'#ff8a5b',ico:'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v7'},
   camera:{label:'Kamera',n:1,c:'#ff6b81',ico:'M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5z'}
 };
-const SRC=['iHost','Meross','Cosa','LG','Homebridge','Imou','Diğer'];const BRG=s=>s==='iHost'||s==='Meross'||s==='Cosa'||s==='LG';
+const SRC=['iHost','Meross','Cosa','LG','Digiturk','Homebridge','Imou','Diğer'];const BRG=s=>s==='iHost'||s==='Meross'||s==='Cosa'||s==='LG'||s==='Digiturk';
 const hhmm=t=>{const d=new Date(t),b=new Date(),z=x=>String(x).padStart(2,'0'),h=z(d.getHours())+':'+z(d.getMinutes());
   return d.toDateString()===b.toDateString()?h:new Date(b-864e5).toDateString()===d.toDateString()?'dün '+h:z(d.getDate())+'.'+z(d.getMonth()+1)+' '+h};
 const sensTxt=a=>a.det===true?'Hareket var':a.sH?'Son hareket '+hhmm(a.sH):a.det===false?'Hareket yok':(a.extId&&BRG(a.src)?'Hareket bekleniyor':'Veri yok');
 const isTV=a=>!!a&&a.src==='LG'&&a.kind!=='sensor'&&a.kind!=='climate';
+const isDT=a=>!!a&&a.src==='Digiturk';
+const isKumanda=a=>isTV(a)||isDT(a);
+function openKumanda(a){if(isDT(a))return openDtRemote(a);return openRemote(a);}
 const sensDet=a=>[sensTxt(a)+(a.det==null&&!a.sH&&a.extId&&BRG(a.src)?(a.cap?' (iHost bildirdiği: '+(a.cap.join(', ')||'hiçbir durum')+')':' (köprü güncel değil)'):'')].concat(typeof a.sT==='number'?[a.sT.toFixed(1).replace('.',',')+'°']:[],typeof a.sN==='number'?['%'+Math.round(a.sN)]:[]).join(' · ');
-const srcCls=s=>s==='iHost'?'ihost':s==='Meross'?'meross':s==='Cosa'?'cosa':s==='LG'?'lg':s==='Homebridge'?'hb':s==='Imou'?'imou':'ex';
+const srcCls=s=>s==='iHost'?'ihost':s==='Meross'?'meross':s==='Cosa'?'cosa':s==='LG'?'lg':s==='Digiturk'?'dt':s==='Homebridge'?'hb':s==='Imou'?'imou':'ex';
 const GR='<defs><radialGradient id="phgb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd27a"/></radialGradient><radialGradient id="phgz" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef1fb"/><stop offset="1" stop-color="#a9b1d1"/></radialGradient></defs>';
   const OBJ0=(k,on)=>{const g=on?'url(#phgb)':'url(#phgz)';
     if(k==='lamp')return `<svg viewBox="0 0 64 64">${GR}${on?'<polygon points="18,26 46,26 54,58 10,58" fill="rgba(255,205,130,.28)"/>':''}<polygon points="22,8 42,8 49,26 15,26" fill="${on?'#ffdca4':'#cdd2ec'}" stroke="#b9a37a"/><rect x="30.5" y="26" width="3" height="28" fill="#c7ccdf"/><ellipse cx="32" cy="55" rx="11" ry="3" fill="#aab1c8"/></svg>`;
@@ -1096,7 +1106,7 @@ function init3D(){
     const h=ray.intersectObjects(T.HIT,false);return h.length?h[0].object.userData.id:null}
   function tap(e){const id=hitAt(e);if(!id||!ACC[id]){if(BAL.exp.size){BAL.exp.clear();BAL.kick()}return}const a=ACC[id];
     if(BAL.on&&KINDS[a.kind]&&KINDS[a.kind].light){toast('Işık düğmeleri açık: ışığın yanındaki yuvarlak düğmeden aç/kapa');return}
-    if(isTV(a)){openRemote(a);return}
+    if(isKumanda(a)){openKumanda(a);return}
     if(a.kind==='camera'){openCam(id);return}
     if(a.kind==='sensor'){toast(`${a.name}: ${sensDet(a)}`);return}
     if(a.kind==='climate'){openPop(a,e);return}
@@ -1219,6 +1229,30 @@ function openRemote(a){
     tvKomut(ACC[a.id]||a,k==='guc'?{acik:v==='1'}:{[k]:v})};
   document.body.append(bd,rk);
 }
+// Digiturk uydu alıcısı kumandası (köprü üzerinden /control/rcu). Tuş adları kutunun kabul ettiği adlar.
+function dtGonder(a,govde){ihostIstek('/cihaz/'+(a.extId||'dt:stb'),govde).catch(e=>errToast(a.name,e.message));}
+function openDtRemote(a){
+  closePop();
+  const bd=document.createElement('div'),rk=document.createElement('div');bd.className='rk-bd';rk.className='rk';rk.setAttribute('role','dialog');rk.setAttribute('aria-label','Digiturk kumandası');
+  const T=(tus,l,ad,c)=>'<button type="button" data-t="'+tus+'"'+(ad?' aria-label="'+ad+'"':'')+(c?' class="'+c+'"':'')+'>'+l+'</button>',bos='<span></span>';
+  const rakam=[['One','1'],['Two','2'],['Three','3'],['Four','4'],['Five','5'],['Six','6'],['Seven','7'],['Eight','8'],['Nine','9']];
+  rk.innerHTML='<div class="rk-h"><strong></strong>'+T('Standby','Aç/Kapat','Aç/Kapat')+'<button type="button" data-x="1" aria-label="Kumandayı kapat">✕</button></div>'+
+    '<div class="rk-g">'+T('Guide','Rehber')+T('Info','Bilgi')+T('OPTS','Seçenek')+'</div>'+
+    '<div class="rk-g rk-yon">'+bos+T('Up','▲','Yukarı')+bos+T('Left','◀','Sol')+T('OK','Tamam','','rk-ok')+T('Right','▶','Sağ')+bos+T('Down','▼','Aşağı')+bos+'</div>'+
+    '<div class="rk-g">'+T('Back','Geri')+T('Mode','Mod')+T('VOD','VOD')+
+    T('ProgramUp','Kanal +')+T('VolumeUp','Ses +')+T('Mute','Sessiz')+T('ProgramDown','Kanal −')+T('VolumeDown','Ses −')+T('IQ','IQ')+'</div>'+
+    '<div class="rk-g">'+rakam.map(([t,l])=>T(t,l)).join('')+bos+T('Zero','0')+bos+'</div>'+
+    '<div class="rk-g rk-g4">'+T('Rewind','⏪','Geri sar')+T('PlayPause','▶︎❙❙','Oynat/Duraklat')+T('FForward','⏩','İleri sar')+T('Stop','⏹︎','Durdur')+'</div>'+
+    '<div class="rk-g rk-g4">'+T('Record','● Kayıt')+T('RecList','Kayıtlar')+T('RecTimer','Zamanlayıcı')+T('Favourites','Favori')+'</div>'+
+    '<div class="rk-g rk-g4"><button type="button" data-t="Red" style="background:#c0392b">Kırmızı</button><button type="button" data-t="Green" style="background:#1e8449">Yeşil</button><button type="button" data-t="Yellow" style="background:#b7950b">Sarı</button><button type="button" data-t="Blue" style="background:#2471a3">Mavi</button></div>';
+  rk.querySelector('strong').textContent=a.name||'Digiturk';
+  const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
+  rk.onclick=e=>{const b=e.target.closest('button');if(!b||erken())return;
+    if(b.dataset.x)return kapat();
+    if(navigator.vibrate)navigator.vibrate(12);
+    dtGonder(ACC[a.id]||a,{tus:b.dataset.t})};
+  document.body.append(bd,rk);
+}
 function openPop(a,e){closePop();const wrap=$('.stage-wrap'),r=wrap.getBoundingClientRect();
   pop=document.createElement('div');pop.className='pop';
   const draw=()=>{const v=(ACC[a.id]?.setT??22);pop.innerHTML=`<button data-d="-0.5" aria-label="Azalt">−</button><div><strong>${v.toFixed(1).replace('.',',')}°</strong><small>${esc(a.name)}</small></div><button data-d="0.5" aria-label="Artır">+</button>`};
@@ -1318,7 +1352,7 @@ function renderSide(){
         <label class="f" for="fRoom">Oda<select id="fRoom">${Object.keys(ROOMS).map(r=>`<option value="${r}" ${edit.room===r?'selected':''}>${ROOMS[r].name}</option>`).join('')}</select></label>
         <label class="f" for="fSrc">Kaynak<select id="fSrc">${SRC.map(s=>`<option ${edit.src===s?'selected':''}>${s}</option>`).join('')}</select></label>
       </div>
-      <label class="f" for="fExt">${edit.src==='iHost'?'iHost cihazı':edit.src==='Meross'?'Meross cihazı':edit.src==='Cosa'?'Cosa termostatı':edit.src==='LG'?'LG TV':'Cihaz kimliği'}${(BRG(edit.src))&&ihostSecenek()?`<select id="fExt"><option value="">— Seç —</option>${ihostSecenek()}</select>`:`<input type="text" id="fExt" value="${esc(edit.extId)}" placeholder="${edit.kind==='camera'?'Imou seri numarası (ör. 7F0A1B2C3D4E5)':edit.src==='iHost'?'iHost listesi yükleniyor… (Ayarlar → Bağlantıyı dene)':edit.src==='Meross'?'Önce Ayarlar’da Meross’a bağlan':'Cihaz kimliği'}">`}</label>
+      <label class="f" for="fExt">${edit.src==='iHost'?'iHost cihazı':edit.src==='Meross'?'Meross cihazı':edit.src==='Cosa'?'Cosa termostatı':edit.src==='LG'?'LG TV':edit.src==='Digiturk'?'Digiturk kutusu':'Cihaz kimliği'}${(BRG(edit.src))&&ihostSecenek()?`<select id="fExt"><option value="">— Seç —</option>${ihostSecenek()}</select>`:`<input type="text" id="fExt" value="${esc(edit.extId)}" placeholder="${edit.kind==='camera'?'Imou seri numarası (ör. 7F0A1B2C3D4E5)':edit.src==='iHost'?'iHost listesi yükleniyor… (Ayarlar → Bağlantıyı dene)':edit.src==='Meross'?'Önce Ayarlar’da Meross’a bağlan':'Cihaz kimliği'}">`}</label>
       ${edit.kind==='camera'?camPickerHTML():''}
       ${k.light?`<label class="check" for="fDim"><input type="checkbox" id="fDim" ${edit.dim?'checked':''}>Parlaklık ayarlanabilir (dimmer)</label>`:''}
       ${edit.kind==='strip'?`<label class="check" for="fLoop"><input type="checkbox" id="fLoop" ${edit.loop?'checked':''}>Kapalı döngü (son nokta ilkine bağlansın)</label>`:''}
@@ -1373,8 +1407,10 @@ function modEditor(){
   listV()}
 function runScene(sc){let n=0;Object.values(ACC).forEach(a=>{const p=sc.fn(a);if(!p)return;
   const ch=Object.keys(p).some(k=>a[k]!==p[k]);if(ch){n++;patchAcc(a.id,p)}});toast(`“${sc.name}” çalıştı${n?'':' (değişen bir şey yok)'}`)}
+let dtDurumAlindi=false;
 function renderSettings(){
   renderPicker();renderSide();
+  if(!dtDurumAlindi&&typeof dtDurum==='function'){dtDurumAlindi=true;dtDurum().then(d=>{if(d&&d.ip&&$('#dtIp')&&!$('#dtIp').value)$('#dtIp').value=d.ip})}
   $('#addBtn').disabled=!!edit||store==='loading';
   const ce=$('#clearEx');if(ce)ce.hidden=!!edit||!Object.values(ACC).some(a=>a.example);
   $('#scenes').innerHTML=getScenes().map(s=>`<button class="scene" style="--sc:${s.c}" data-scene="${s.id}"><span><strong>${s.name}</strong><small>${s.sub}</small></span></button>`).join('');
@@ -1382,7 +1418,7 @@ function renderSettings(){
 
 /* ---------- Olaylar ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-view],[data-kind],[data-edit],[data-scene],#addBtn,#fSave,#fCancel,#fDel,#fDelYes,#fDelNo,#clearEx,#clearExYes,#ihostBtn,#ihostPair,#merossBtn,#merossTara,#cosaBtn,#lgBtn,[data-lg]');if(!t)return;if(t.dataset&&t.dataset.lg){lgKomutGonder(t.dataset.lg);return}
+  const t=e.target.closest('[data-view],[data-kind],[data-edit],[data-scene],#addBtn,#fSave,#fCancel,#fDel,#fDelYes,#fDelNo,#clearEx,#clearExYes,#ihostBtn,#ihostPair,#merossBtn,#merossTara,#cosaBtn,#lgBtn,#dtKurBtn,#dtEslesBtn,[data-lg]');if(!t)return;if(t.dataset&&t.dataset.lg){lgKomutGonder(t.dataset.lg);return}
   if(t.dataset.view){if(t.dataset.view==='ayarlar'&&$('#view-ayarlar').hidden){openLock();return}showView(t.dataset.view);return}
   if(t.dataset.kind){readForm();const old=edit.kind;edit.kind=t.dataset.kind;const n=KINDS[edit.kind].n;
     if(n!=='many'&&edit.pts.length>n)edit.pts=edit.pts.slice(-n);const mx=KINDS[edit.kind].max;if(mx&&edit.pts.length>mx)edit.pts=edit.pts.slice(-mx);if(!KINDS[edit.kind].light)edit.dim=false;if(edit.kind==='camera'&&edit.src==='iHost')edit.src='Imou';if(edit.kind==='camera'&&!CAMLIST&&camYetki())setTimeout(loadCamList,0);else if(old==='camera'&&edit.kind!=='camera'&&edit.src==='Imou')edit.src='iHost';
@@ -1404,6 +1440,8 @@ document.addEventListener('click',e=>{
     case 'merossBtn':merossBaglan();break;
     case 'cosaBtn':cosaBaglan();break;
     case 'lgBtn':lgBaglan();break;
+    case 'dtKurBtn':dtKur();break;
+    case 'dtEslesBtn':dtEslestir();break;
     case 'merossTara':merossTara();break;
   }
 });
@@ -1810,7 +1848,7 @@ async function ihostIstek(yol,govde){
   let tk=null;try{tk=localStorage.getItem('aksi-oturum')}catch(e){}   /* Aksi oturum belirteci (hesap.js) */
   if(!tk)throw new Error('Önce Aksi’de giriş yap');
   const h={'Content-Type':'application/json',Authorization:'Bearer '+tk};
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);const t0=performance.now();if(govde)ihostEtkin();
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),/\/digiturk\/eslestir/.test(yol)?35000:8000);const t0=performance.now();if(govde)ihostEtkin();
   let r;try{r=await fetch(IHOST_TABAN+yol,{method:govde?'POST':'GET',headers:h,body:govde?JSON.stringify(govde):undefined,cache:'no-store',signal:ac.signal})}
   catch(e){if(govde&&/^\/cihaz\//.test(yol)){const el=document.getElementById('ihostSon');if(el)el.textContent='Son komut: hata'}throw new Error(e&&e.name==='AbortError'?'Yanıt gelmedi (zaman aşımı)':'Köprüye ulaşılamadı')}finally{clearTimeout(to)}
   const j=await r.json().catch(()=>({}));const el=govde&&/^\/cihaz\//.test(yol)?document.getElementById('ihostSon'):null;
@@ -1844,6 +1882,10 @@ function ihostDurumAl(){if(!IHLIST)return;let n=0;
     if(c.acik==null)return;
     if(!!a.on!==c.acik){a.on=c.acik;n++}if(a.dim&&c.parlaklik!=null&&a.bri!==c.parlaklik){a.bri=c.parlaklik;n++}});
   if(n){afterChange(false)}}
+async function dtDurum(){try{const d=await ihostIstek('/digiturk/durum');$('#dtMsg').textContent=d.eslesti?'Eşleşti ✓':d.kurulu?'Kurulu, eşleştir':d.ip?'IP kayıtlı, sertifika gerekli':'Bağlı değil';return d}catch(e){return null}}
+async function dtKur(){const m=$('#dtMsg'),ip=$('#dtIp').value.trim(),pem=$('#dtPem').value.trim();if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){m.textContent='Geçerli IP yaz';return}
+  m.textContent='Kaydediliyor…';try{const r=await ihostIstek('/digiturk/giris',{ip,pem:pem||undefined});$('#dtPem').value='';m.textContent=r.kurulu?'Kaydedildi, şimdi Eşleştir':r.uyari||'IP kaydedildi';}catch(x){m.textContent=x.message}}
+async function dtEslestir(){const m=$('#dtMsg');m.textContent='TV’de çıkan onayı KABUL ET… (sürüyor)';try{await ihostIstek('/digiturk/eslestir',{});m.textContent='Eşleşti ✓ — artık kumanda çalışır'}catch(x){m.textContent=x.message}}
 async function lgBaglan(){const m=$('#lgMsg'),ip=$('#lgIp').value.trim();if(!ip){m.textContent='IP adresini yaz';return}m.textContent='Bağlanıyor… TV ekranındaki izin sorusuna Evet de';
   try{await ihostIstek('/lg/giris',{ip,mac:$('#lgMac').value.trim()||undefined,kod:$('#lgKod').value.trim()||undefined});for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,2000));const d=await ihostIstek('/lg/durum');
     if(d.bagli){m.textContent='Bağlandı';ihostListe(false);return}if(d.hata&&!d.istem&&i>3){m.textContent=d.hata;return}}m.textContent='TV yanıt vermedi (açık ve aynı ağda mı?)'}
@@ -1916,8 +1958,8 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     if(v&&!first)toast('Işıkları yanlarındaki yuvarlak düğmelerden aç/kapa');
     if(v&&!running){running=true;requestAnimationFrame(tick)}}
   btn.onclick=()=>set(!on);
-  const isInfo=a=>a.kind==='camera'||a.kind==='climate'||a.kind==='sensor'||isTV(a);
-  const info=(a,ev)=>{if(isTV(a))openRemote(a);else if(a.kind==='camera')openCam(a.id);else if(BAL.sheet)BAL.sheet(a);else if(a.kind==='climate')openPop(a,ev);else toast(a.name+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'))};
+  const isInfo=a=>a.kind==='camera'||a.kind==='climate'||a.kind==='sensor'||isKumanda(a);
+  const info=(a,ev)=>{if(isKumanda(a))openKumanda(a);else if(a.kind==='camera')openCam(a.id);else if(BAL.sheet)BAL.sheet(a);else if(a.kind==='climate')openPop(a,ev);else toast(a.name+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'))};
   function mark(id){let m=marks[id];if(m)return m;
     const b=document.createElement('button');b.type='button';b.className='bal-m';
     const l=document.createElement('div');l.className='bal-l';l.setAttribute('aria-hidden','true');
@@ -2065,7 +2107,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
   const view=document.getElementById('view-kontrol'),wrap=view.querySelector('.stage-wrap');
   const LP=mk('div','ph-ls');LP.hidden=true;view.appendChild(LP);
   let LM=false,lastLocal=0,busy=false,rt=null;
-  const NOTOG=/^(sensor|camera|climate)$/,TOG=a=>!NOTOG.test(a.kind)&&!isTV(a);
+  const NOTOG=/^(sensor|camera|climate)$/,TOG=a=>!NOTOG.test(a.kind)&&!isKumanda(a);
   const accAll=()=>Object.values(ACC).filter(a=>accF(a)&&KINDS[a.kind]).sort((a,b)=>(KINDS[b.kind].light?1:0)-(KINDS[a.kind].light?1:0)||String(a.name).localeCompare(String(b.name),'tr'));
   const FAVK='aksongur-fav',ORDK='aksongur-sira';let FAV=[],ORD={};
   try{FAV=JSON.parse(localStorage.getItem(FAVK)||'[]')}catch(e){}try{ORD=JSON.parse(localStorage.getItem(ORDK)||'{}')}catch(e){}
@@ -2074,7 +2116,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     return accAll().filter(a=>k==='_'?!ROOMS[a.room]:a.room===k).sort((a,b)=>{const i=o.indexOf(a.id),j=o.indexOf(b.id);return (i<0?1e3:i)-(j<0?1e3:j)})}
   const roomKeys=()=>{const all=accAll(),ks=Object.keys(ROOMS).filter(k=>all.some(a=>a.room===k));if(all.some(a=>!ROOMS[a.room]))ks.push('_');return ks};
   const rn=k=>k==='_'?'Diğer':ROOMS[k].name;
-  const stTxt=(a,on)=>isTV(a)?(a.on?'Açık':'Kapalı')+(typeof a.ses==='number'?' · Ses '+a.ses:''):NOTOG.test(a.kind)?(a.kind==='camera'?'Canlı görüntü':a.kind==='climate'?'Termostat':sensTxt(a)):on?'Açık':'Kapalı';
+  const stTxt=(a,on)=>isDT(a)?'Uydu kumandası':isTV(a)?(a.on?'Açık':'Kapalı')+(typeof a.ses==='number'?' · Ses '+a.ses:''):NOTOG.test(a.kind)?(a.kind==='camera'?'Canlı görüntü':a.kind==='climate'?'Termostat':sensTxt(a)):on?'Açık':'Kapalı';
   function refreshCounts(){LP.querySelectorAll('.ph-rh small[data-k]').forEach(x=>{const T2=accOf(x.dataset.k).filter(TOG),n=T2.filter(a=>a.on).length;x.textContent=T2.length?n+' / '+T2.length+' açık':''})}
   function setMode(ls,save){LM=ls;if(PH)wrap.style.display=ls?'none':'';else view.classList.toggle('dk-ls',ls);LP.hidden=!ls;
     if(save!==false)try{localStorage.setItem('aksongur-mod',ls?'ls':'3d')}catch(e){}
@@ -2094,7 +2136,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
         if(!t||!a.dim)return;if(Math.abs(e.clientX-sx)>10)mv=true;if(mv){const r=b.getBoundingClientRect();cur=Math.max(5,Math.min(100,Math.round((e.clientX-r.left)/r.width*20)*5));paint()}});
       b.addEventListener('pointerup',()=>{clearTimeout(lp);lp=null;if(long){long=false;return}if(sx==null)return;const was=mv;sx=null;busy=false;lastLocal=Date.now();
         if(was){patchAcc(a.id,a.on?{bri:cur}:{on:true,bri:cur});paint();return}
-        if(!t){if(isTV(a))openRemote(a);else if(a.kind==='camera')openCam(a.id);else if(a.kind==='climate')toast('Termostat ayarlardan yönetilir');else toast((a.name||'')+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'));return}
+        if(!t){if(isKumanda(a))openKumanda(a);else if(a.kind==='camera')openCam(a.id);else if(a.kind==='climate')toast('Termostat ayarlardan yönetilir');else toast((a.name||'')+': '+(a.kind==='sensor'?sensDet(a):'henüz veri yok'));return}
         const now=!a.on;patchAcc(a.id,{on:now});b.classList.remove('fx');void b.offsetWidth;b.classList.add('fx');paint();refreshCounts()});
       b.addEventListener('pointercancel',()=>{clearTimeout(lp);lp=null;sx=null;busy=false});
       gt.appendChild(b)});return gt}
