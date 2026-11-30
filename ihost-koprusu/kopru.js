@@ -482,14 +482,14 @@ function dtYukle() { try { dtCert = fs.readFileSync(DT_CERT); dtKey = fs.readFil
 dtYukle();
 const dtKaydet = () => { try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_DOSYA, JSON.stringify({ ip: DT.ip, token: DT.token, ad: DT.ad })); } catch { } };
 // Kutuya HTTPS isteği (self-signed; istemci sertifikası sunulur)
-function dtIstek(yontem, yol, { token = true, govde = null } = {}) {
+function dtIstek(yontem, yol, { token = true, govde = null, sure = 5000 } = {}) {
   return new Promise((ok, red) => {
     if (!DT.ip) return red(Object.assign(new Error('Digiturk bağlı değil'), { durum: 409 }));
     if (!dtCert || !dtKey) return red(Object.assign(new Error('Digiturk sertifikası yüklü değil (kurulum gerekli)'), { durum: 409 }));
     const basliklar = { 'User-Agent': DT_UA };
     if (token && DT.token) basliklar['Authorization'] = DT.token;
     if (govde != null) { basliklar['Content-Type'] = 'application/x-www-form-urlencoded'; basliklar['Content-Length'] = Buffer.byteLength(govde); }
-    const istek = https.request({ host: DT.ip, port: DT_PORT, method: yontem, path: yol, headers: basliklar, cert: dtCert, key: dtKey, rejectUnauthorized: false, minVersion: 'TLSv1.2', timeout: 5000 }, (r) => {
+    const istek = https.request({ host: DT.ip, port: DT_PORT, method: yontem, path: yol, headers: basliklar, cert: dtCert, key: dtKey, rejectUnauthorized: false, minVersion: 'TLSv1.2', timeout: sure }, (r) => {
       let v = ''; r.on('data', c => v += c); r.on('end', () => ok({ kod: r.statusCode, govde: v }));
     });
     istek.on('error', e => red(Object.assign(new Error('Kutuya ulaşılamadı: ' + e.code), { durum: 502 })));
@@ -516,21 +516,23 @@ async function dtKomut(b) {
     await gonder('OK');
   }
 }
-// Eşleştirme: kod al (kutu TV'de onay gösterir) → kullanıcı onaylayınca belirteç gelir. ~28 sn boyunca dener.
-async function dtEslestir() {
+// Eşleştirme iki adımda (uzun istek Cloudflare proxy'sinde 504 veriyordu): başla → kod al; sor → onaylandı mı diye kısa kısa bak.
+let dtPair = { kod: '', t: 0, exp: 30 };
+async function dtEslestirBasla() {
   if (!DT.ip || !dtCert) throw Object.assign(new Error('Önce IP ve sertifika kur'), { durum: 409 });
-  const t0 = Date.now(); let kod = null, kodT = 0, exp = 30;
-  while (Date.now() - t0 < 28000) {
-    if (!kod || (Date.now() - kodT) / 1000 > exp - 4) {
-      const r = await dtIstek('GET', '/authorize/token', { token: false });
-      try { const j = JSON.parse(r.govde); kod = j.code; exp = j.expiration || 30; kodT = Date.now(); } catch { throw Object.assign(new Error('Kod alınamadı'), { durum: 502 }); }
-    }
-    const p = await dtIstek('GET', '/authorize/token?code=' + kod + '&sourceClientCode=' + kod, { token: false });
-    if (p.govde.includes('token')) { try { DT.token = JSON.parse(p.govde).token; dtKaydet(); return { ok: true }; } catch { } }
-    if (/rejected/i.test(p.govde)) throw Object.assign(new Error('Eşleştirme TV’de reddedildi'), { durum: 403 });
-    await new Promise(r => setTimeout(r, 2000));
-  }
-  throw Object.assign(new Error('Onay gelmedi (TV’de çıkan isteği kabul et ve tekrar dene)'), { durum: 408 });
+  const r = await dtIstek('GET', '/authorize/token', { token: false });
+  try { const j = JSON.parse(r.govde); dtPair = { kod: j.code, t: Date.now(), exp: j.expiration || 30 }; return { kod: j.code, exp: dtPair.exp }; }
+  catch { throw Object.assign(new Error('Kod alınamadı'), { durum: 502 }); }
+}
+async function dtEslestirSor() {
+  if (!dtPair.kod || (Date.now() - dtPair.t) / 1000 > dtPair.exp) return { durum: 'suresi-doldu' };
+  // Kutu, onay bekleyen sorguyu açık tutar (long-poll). 8 sn beklenir; dolmazsa "bekliyor" sayılıp tekrar sorulur.
+  let p;
+  try { p = await dtIstek('GET', '/authorize/token?code=' + dtPair.kod + '&sourceClientCode=' + dtPair.kod, { token: false, sure: 8000 }); }
+  catch (e) { if (e.durum === 504) return { durum: 'bekliyor' }; throw e; }
+  if (p.govde.includes('token')) { try { DT.token = JSON.parse(p.govde).token; dtKaydet(); dtPair.kod = ''; return { durum: 'oldu' }; } catch { } }
+  if (/rejected/i.test(p.govde)) { dtPair.kod = ''; return { durum: 'red' }; }
+  return { durum: 'bekliyor' };
 }
 setTimeout(() => { if (DT.ip && DT.token) dtIstek('GET', '/system/version').catch(() => { }); }, 4000);
 
@@ -613,9 +615,13 @@ http.createServer(async (req, res) => {
       if (!dtCert || !dtKey) return yanit(res, 200, { ok: true, kurulu: false, uyari: 'IP kaydedildi; sertifika paketini de gönder' });
       return yanit(res, 200, { ok: true, kurulu: true });
     }
-    if (yol === '/digiturk/eslestir' && req.method === 'POST') {
+    if (yol === '/digiturk/eslestir-basla' && req.method === 'POST') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
-      return yanit(res, 200, await dtEslestir());
+      return yanit(res, 200, await dtEslestirBasla());
+    }
+    if (yol === '/digiturk/eslestir-sor' && req.method === 'POST') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      return yanit(res, 200, await dtEslestirSor());
     }
     if (yol === '/digiturk/durum' && req.method === 'GET') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
