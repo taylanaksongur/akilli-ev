@@ -627,7 +627,7 @@ const KINDS={
 const SRC=['iHost','Meross','Cosa','LG','Digiturk','Homebridge','Imou','Diğer'];const BRG=s=>s==='iHost'||s==='Meross'||s==='Cosa'||s==='LG'||s==='Digiturk';
 const hhmm=t=>{const d=new Date(t),b=new Date(),z=x=>String(x).padStart(2,'0'),h=z(d.getHours())+':'+z(d.getMinutes());
   return d.toDateString()===b.toDateString()?h:new Date(b-864e5).toDateString()===d.toDateString()?'dün '+h:z(d.getDate())+'.'+z(d.getMonth()+1)+' '+h};
-const sensTxt=a=>a.det===true?'Hareket var':a.sH?'Son hareket '+hhmm(a.sH):a.det===false?'Hareket yok':(a.extId&&BRG(a.src)?'Hareket bekleniyor':'Veri yok');
+const sensTxt=a=>a.alT?(a.al===true?(a.alT==='su'?'Su kaçağı var!':'Duman algılandı!'):a.al===false?(a.alT==='su'?'Kuru':'Normal'):a.kod!=null?'Durum kodu '+a.kod:'Durum bekleniyor')+(typeof a.pil==='number'?' · pil %'+a.pil:''):a.det===true?'Hareket var':a.sH?'Son hareket '+hhmm(a.sH):a.det===false?'Hareket yok':(a.extId&&BRG(a.src)?'Hareket bekleniyor':'Veri yok');
 const isTV=a=>!!a&&a.src==='LG'&&a.kind!=='sensor'&&a.kind!=='climate';
 const isDT=a=>!!a&&a.src==='Digiturk';
 const isKumanda=a=>isTV(a)||isDT(a);
@@ -1927,6 +1927,10 @@ function ihostDurumAl(){if(!IHLIST)return;let n=0;
     if(a.kind==='sensor'||a.kind==='climate')uyariDurum('cihaz-'+a.id,c.cevrimici===false,a.name+(a.kind==='climate'?' (termostat)':' (sensör)')+' çevrim dışı','uyari');
     if(a.kind==='climate'&&c.kaynak==='Cosa'){if(typeof c.sicaklik==='number'&&a.curT!==c.sicaklik){a.curT=c.sicaklik;n++}
       if(typeof c.hedef==='number'&&a.setT!==c.hedef&&!DEVST[a.id]&&Date.now()-(a._st||0)>20000){a.setT=c.hedef;n++}}
+    if(a.kind==='sensor'&&c.alarmTur){const al=typeof c.alarm==='boolean'?c.alarm:null;   /* Meross su kaçağı / duman */
+      for(const[k,v]of[['al',al],['alT',c.alarmTur],['kod',c.kod??null],['pil',c.pil??null]])if(a[k]!==v){a[k]=v;n++}
+      if(al!==null&&!!a.on!==al){a.on=al;n++}
+      uyariDurum('alarm-'+a.id,al===true,a.name+': '+(c.alarmTur==='su'?'su kaçağı':'duman')+' algılandı','tehlike');return}
     if(a.kind==='sensor'){const d=typeof c.hareket==='boolean'?c.hareket:null;
       if(a.det!==d){a.det=d;n++}if(a.sH!==c.sonHareket){a.sH=c.sonHareket;n++}if(JSON.stringify(a.cap)!==JSON.stringify(c.yetenekler)){a.cap=c.yetenekler;n++}if(d!==null&&!!a.on!==d){a.on=d;n++}
       const t=typeof c.sicaklik==='number'?c.sicaklik:undefined,h=typeof c.nem==='number'?c.nem:undefined;
