@@ -36,7 +36,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .app{max-width:1500px;margin:0 auto;display:grid;gap:14px}
 header.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 14px}
 /* Üst çubuk kaydırınca görünür kalır (‹ Aksi tek çıkış yolu); güvenli alan bandı opak */
-header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+header.top{position:sticky;top:0;z-index:20}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:19;background:var(--bg);pointer-events:none}
 .clock{font-family:var(--f-mono);font-size:15px;display:flex;align-items:center;gap:8px}
 .clock small{color:var(--muted);font-family:var(--f-body);font-size:12px}
