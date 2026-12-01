@@ -2028,7 +2028,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     let P=Object.keys(groups).sort().map(id=>{const g=groups[id];return{id,ids:[id],x:g.ax!=null?g.ax:g.x/g.n,y:g.ay!=null?g.ay:g.y/g.n}});
     const byRoom={};P.forEach(p=>{const r=ACC[p.id].room;if(r&&KINDS[ACC[p.id].kind].light)(byRoom[r]=byRoom[r]||[]).push(p)});
     for(const r in byRoom){const L=byRoom[r];if(L.length<2)continue;const cx=L.reduce((t,p)=>t+p.x,0)/L.length,cy=L.reduce((t,p)=>t+p.y,0)/L.length;
-      if(L.every(p=>Math.hypot(p.x-cx,p.y-cy)<48)&&!BAL.exp.has(r)&&!(T.getZoom&&T.getZoom()<0.62)){P=P.filter(p=>!L.includes(p));P.push({id:'room:'+r,ids:L.map(p=>p.id),room:r,x:cx,y:cy})}}
+      if(false&&/* oda gruplama kapalı */L.every(p=>Math.hypot(p.x-cx,p.y-cy)<48)&&!BAL.exp.has(r)&&!(T.getZoom&&T.getZoom()<0.62)){P=P.filter(p=>!L.includes(p));P.push({id:'room:'+r,ids:L.map(p=>p.id),room:r,x:cx,y:cy})}}
     P.sort((a,b)=>a.id<b.id?-1:1);
     Object.values(groups).forEach(g=>busy.push({x:g.x/g.n,y:g.y/g.n,w:14,h:14}));
     const DIR=[[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]],DIST=[40,58,80,108];
@@ -2079,7 +2079,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     let P=Object.keys(groups).sort().map(id=>{const g=groups[id];return{id,ids:[id],x:g.ax!=null?g.ax:g.x/g.n,y:g.ay!=null?g.ay:g.y/g.n}});
     const byRoom={};P.forEach(p=>{const r=ACC[p.id].room;if(r&&KINDS[ACC[p.id].kind].light)(byRoom[r]=byRoom[r]||[]).push(p)});
     for(const r in byRoom){const L=byRoom[r];if(L.length<2)continue;const cx=L.reduce((t,p)=>t+p.x,0)/L.length,cy=L.reduce((t,p)=>t+p.y,0)/L.length;
-      if(!(T.getZoom&&T.getZoom()<0.62)&&!BAL.exp.has(r)){P=P.filter(p=>!L.includes(p));P.push({id:'room:'+r,ids:L.map(p=>p.id),room:r,x:cx,y:cy})}}
+      if(false&&/* oda gruplama kapalı */!(T.getZoom&&T.getZoom()<0.62)&&!BAL.exp.has(r)){P=P.filter(p=>!L.includes(p));P.push({id:'room:'+r,ids:L.map(p=>p.id),room:r,x:cx,y:cy})}}
     P.sort((a,b)=>a.id<b.id?-1:1);
     Object.values(groups).forEach(g=>busy.push({x:g.x/g.n,y:g.y/g.n,w:14,h:14}));
     const DIR=[[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]],DIST=[40,58,80,108];
@@ -2141,7 +2141,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
   }
   {
   const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
-  const hint=PH?document.querySelector('.hint'):null;if(hint){const vv=document.getElementById('ver');hint.textContent='Tek parmak: kaydır · İki parmak: yakınlaş · Boş yere çift dokun: sıfırla · Balon: aç / kapa · Oda balonu: ışıkları ayır · ';if(vv)hint.appendChild(vv)}
+  const hint=PH?document.querySelector('.hint'):null;if(hint){const vv=document.getElementById('ver');hint.textContent='Tek parmak: kaydır · İki parmak: yakınlaş · Boş yere çift dokun: sıfırla · Balon: aç / kapa · ';if(vv)hint.appendChild(vv)}
   /* ---- Liste modu ---- */
   const view=document.getElementById('view-kontrol'),wrap=view.querySelector('.stage-wrap');
   const LP=mk('div','ph-ls');LP.hidden=true;view.appendChild(LP);
