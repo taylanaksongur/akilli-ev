@@ -411,7 +411,7 @@ html:not(.ph) .room-views{margin:10px auto 0}html:not(.ph) .floors button[aria-p
       <div class="rooms-ov" id="roomsOv" aria-label="Odalar"></div>
       <div class="cam" id="camWin" hidden role="dialog" aria-label="Kamera görüntüsü"></div>
       <div class="stage-msg" id="stageMsg"></div>
-      <div class="hint">Tek parmak: döndür · İki parmak: kaydır ve yakınlaş · Farede sağ tık veya Shift ile sürükle: kaydır · Boş yere çift dokun: görünümü sıfırla · Aksesuara dokun: aç / kapat · Kameraya dokun: görüntüyü aç · <span id="ver">Sürüm 2.8</span></div>
+      <div class="hint">Tek parmak: döndür · İki parmak: kaydır ve yakınlaş · Farede sağ tık veya Shift ile sürükle: kaydır · Boş yere çift dokun: görünümü sıfırla · Aksesuara dokun: aç / kapat · Kameraya dokun: görüntüyü aç · <span id="ver">Sürüm 2.8.1</span></div>
     </div>
   </section>
 
@@ -1044,14 +1044,15 @@ function init3D(){
       LT.forEach(([l,i])=>{l.intensity=baked?(g?i*0.3:i*0.25):i});
       for(const k in MATS)MATS[k].forEach(m=>{m.lightMapIntensity=g?0.2:1.3;m.color.copy(m.userData.c0).multiply(g?NT:WT)});
       renderer.toneMappingExposure=baked&&!g?0.95:1.15;window.__plK=baked&&g?1.9:1;if(typeof update3D==='function')update3D();renderer.shadowMap.needsUpdate=true;needs=true}
-    for(const k in BAKED){const lm=TL.load(BAKED[k]+'_isik.jpg',()=>{needs=true});lm.encoding=THREE.sRGBEncoding;lm.flipY=false;
-      new THREE.GLTFLoader().load(BAKED[k]+'.glb',gl=>{const F=FG[k];MATS[k]=[];
+    const BV='?v=28';for(const k in BAKED){const lm=new THREE.Texture();lm.encoding=THREE.sRGBEncoding;lm.flipY=false;
+      (function lmY(n){TL.load(BAKED[k]+'_isik.jpg'+BV,t=>{lm.image=t.image;lm.needsUpdate=true;needs=true},undefined,()=>{if(n<4)setTimeout(()=>lmY(n+1),1500*(n+1))})})(0);
+      (function glY(n){new THREE.GLTFLoader().load(BAKED[k]+'.glb'+BV,gl=>{const F=FG[k];MATS[k]=[];
         F.children.slice().forEach(o=>{o.traverse(m=>{if(m.isMesh&&!(m.material&&m.material.transparent))m.visible=false})});const B3=new THREE.Box3().setFromObject(gl.scene);
         gl.scene.traverse(m=>{if(!m.isMesh)return;m.castShadow=false;m.receiveShadow=true;const g=m.geometry;if(!g.attributes.uv2)return;
           let mt=m.material;mt.lightMap=lm;mt.envMapIntensity=0;mt.metalness=0;
           let nm=(mt.name||'').split('.')[0];if(k==3&&nm==='T_ahsap'){g.computeBoundingBox();const cx=(g.boundingBox.min.x+g.boundingBox.max.x)/2;if(cx<B3.min.x+0.3*(B3.max.x-B3.min.x)||cx>B3.max.x-0.3*(B3.max.x-B3.min.x)){nm='T_tas';m.material=mt.clone();mt=m.material}}const sw=SW[nm];if(DT[nm]&&!mt.map){const t=DT[nm][0].clone();t.needsUpdate=true;t.repeat.set(DT[nm][1],DT[nm][1]);mt.map=t;mt.roughness=nm==='F_kumas'?0.95:0.5}if(sw&&mt.map){const t=sw.clone();t.needsUpdate=true;t.repeat.copy(mt.map.repeat).multiplyScalar(0.6);t.offset.copy(mt.map.offset);mt.map=t}
           mt.userData.c0=mt.color.clone();{const c=mt.color;if(c.b>0.4&&c.b>c.r*2.2&&!mt.map)mt.userData.c0=new THREE.Color(0.32,0.32,0.31)}mt.needsUpdate=true;MATS[k].push(mt)});
-        F.add(gl.scene);isik()})}
+        F.add(gl.scene);isik()},undefined,()=>{if(n<4)setTimeout(()=>glY(n+1),1500*(n+1))})})(0)}/* yüklenemezse 4 kez tekrar dene (Kat 2 eski görünümde kalıyordu) */
     let lastF=0;setInterval(()=>{if(FLOOR!==lastF||geceMi()!==gece){lastF=FLOOR;isik()}},700);
   })();
   T={scene,camera,renderer,add,box,mat,M,haloTex,lineTex,group:null,PL:[],HALO:[],EMIS:[],HIT:[],COVERS:[],CLIM:[],PLUGLED:[],CAMCONE:[]};
@@ -2093,7 +2094,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
       if(zones.some(z=>R>z.l&&L<z.r&&B>z.t&&Tp<z.b))return false;
       if(placed.some(q=>R>q.L-8&&L<q.R+8&&B>q.T-6&&Tp<q.B+6))return false;
       if(busy.some(o=>Math.abs(o.x-x)<(R-L)/2+o.w/2&&o.y>Tp-o.h/2&&o.y<B+o.h/2))return false;return true};
-    P.sort((u,w)=>Math.min(u.x-HR.l,HR.r-u.x,u.y-HR.t,HR.b-u.y)-Math.min(w.x-HR.l,HR.r-w.x,w.y-HR.t,HR.b-w.y));P.forEach(p=>{const A=p.ids.map(id=>ACC[id]),n=A.filter(x=>x.on).length,grp=!!p.room,a0=A[0];
+    P.sort((u,w)=>Math.min(u.x-HR.l,HR.r-u.x,u.y-HR.t,HR.b-u.y)-Math.min(w.x-HR.l,HR.r-w.x,w.y-HR.t,HR.b-w.y));P.sort((u,w)=>(custom[w.id]?1:0)-(custom[u.id]?1:0));P.forEach(p=>{const A=p.ids.map(id=>ACC[id]),n=A.filter(x=>x.on).length,grp=!!p.room,a0=A[0];
       const a={name:grp?((ROOMS[p.room]&&ROOMS[p.room].name)||p.room):a0.name,on:n?1:0},briL=A.filter(x=>x.on&&x.dim&&x.bri!=null).map(x=>x.bri);
       const o={name:a.name,kind:a0.kind,on:grp?(n===A.length?1:n?.5:0):(a0.on?1:0),bri:briL.length?Math.round(briL.reduce((t,v)=>t+v,0)/briL.length):(n?100:null),
         n:grp?A.length:0,pend:p.ids.some(id=>DEVST[id]&&DEVST[id].p),na:p.ids.every(id=>(DEVST[id]&&DEVST[id].err)||devNa(ACC[id]))};
