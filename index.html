@@ -411,7 +411,7 @@ html:not(.ph) .room-views{margin:10px auto 0}html:not(.ph) .floors button[aria-p
       <div class="rooms-ov" id="roomsOv" aria-label="Odalar"></div>
       <div class="cam" id="camWin" hidden role="dialog" aria-label="Kamera görüntüsü"></div>
       <div class="stage-msg" id="stageMsg"></div>
-      <div class="hint">Tek parmak: döndür · İki parmak: kaydır ve yakınlaş · Farede sağ tık veya Shift ile sürükle: kaydır · Boş yere çift dokun: görünümü sıfırla · Aksesuara dokun: aç / kapat · Kameraya dokun: görüntüyü aç · <span id="ver">Sürüm 2.8.1</span></div>
+      <div class="hint">Tek parmak: döndür · İki parmak: kaydır ve yakınlaş · Farede sağ tık veya Shift ile sürükle: kaydır · Boş yere çift dokun: görünümü sıfırla · Aksesuara dokun: aç / kapat · Kameraya dokun: görüntüyü aç · <span id="ver">Sürüm 2.8.2</span></div>
     </div>
   </section>
 
@@ -1049,7 +1049,7 @@ function init3D(){
       (function glY(n){new THREE.GLTFLoader().load(BAKED[k]+'.glb'+BV,gl=>{const F=FG[k];MATS[k]=[];
         F.children.slice().forEach(o=>{o.traverse(m=>{if(m.isMesh&&!(m.material&&m.material.transparent))m.visible=false})});const B3=new THREE.Box3().setFromObject(gl.scene);
         gl.scene.traverse(m=>{if(!m.isMesh)return;m.castShadow=false;m.receiveShadow=true;const g=m.geometry;if(!g.attributes.uv2)return;
-          let mt=m.material;mt.lightMap=lm;mt.envMapIntensity=0;mt.metalness=0;
+          let mt=m.material;mt.lightMap=lm;mt.envMapIntensity=0;mt.metalness=0;if(/^Material_0$/.test(mt.name||'')){mt.polygonOffset=true;mt.polygonOffsetFactor=4;mt.polygonOffsetUnits=4}
           let nm=(mt.name||'').split('.')[0];if(k==3&&nm==='T_ahsap'){g.computeBoundingBox();const cx=(g.boundingBox.min.x+g.boundingBox.max.x)/2;if(cx<B3.min.x+0.3*(B3.max.x-B3.min.x)||cx>B3.max.x-0.3*(B3.max.x-B3.min.x)){nm='T_tas';m.material=mt.clone();mt=m.material}}const sw=SW[nm];if(DT[nm]&&!mt.map){const t=DT[nm][0].clone();t.needsUpdate=true;t.repeat.set(DT[nm][1],DT[nm][1]);mt.map=t;mt.roughness=nm==='F_kumas'?0.95:0.5}if(sw&&mt.map){const t=sw.clone();t.needsUpdate=true;t.repeat.copy(mt.map.repeat).multiplyScalar(0.6);t.offset.copy(mt.map.offset);mt.map=t}
           mt.userData.c0=mt.color.clone();{const c=mt.color;if(c.b>0.4&&c.b>c.r*2.2&&!mt.map)mt.userData.c0=new THREE.Color(0.32,0.32,0.31)}mt.needsUpdate=true;MATS[k].push(mt)});
         F.add(gl.scene);isik()},undefined,()=>{if(n<4)setTimeout(()=>glY(n+1),1500*(n+1))})})(0)}/* yüklenemezse 4 kez tekrar dene (Kat 2 eski görünümde kalıyordu) */
@@ -1067,7 +1067,7 @@ function init3D(){
        if(Math.abs(hh-h)>3&&!stage.__ph){stage.__ph=1;stage.style.height=hh+'px';stage.style.minHeight='0';requestAnimationFrame(()=>{stage.__ph=0;fit()});return}}
       baseR=PH&&por?sw/(Math.tan(hf)*Math.max(.3,(w-2*mx)/w)):Math.max(sw/(Math.tan(hf)*Math.max(.3,(w-2*mx)/w)),sh/(Math.tan(vf)*Math.max(.3,(h-2*my)/h)))}/* telefon dikey: yan duvarlara kadar */
     else baseR=Math.max(camHW/Math.tan(hf),(camHD+1.2*Math.sin(phi))/Math.tan(vf))*1.02;needs=true}
-  function placeCam(){const r=baseR*zoom;camera.position.set(target.x+r*Math.sin(phi)*Math.sin(theta),target.y+r*Math.cos(phi),target.z+r*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+  function placeCam(){const r=baseR*zoom;{const nr=Math.max(0.1,r*0.3),fr=r*3+40;if(Math.abs(camera.near-nr)>1e-3||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix()}}camera.position.set(target.x+r*Math.sin(phi)*Math.sin(theta),target.y+r*Math.cos(phi),target.z+r*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
   new ResizeObserver(fit).observe(stage);fit();
   /* Telefon döndürülünce sahne yüksekliği eski yönden kalmasın: sıfırla, yeni ölçüyle yeniden sığdır (iOS'ta ölçüler geç güncellenir) */
   if(PH){let ot=0,ls=innerWidth>innerHeight;const yon=()=>{clearTimeout(ot);ot=setTimeout(()=>{const l=innerWidth>innerHeight;if(l===ls&&stage.style.height&&Math.abs(parseInt(stage.style.height)-stage.clientHeight)<4)return;ls=l;stage.style.height='';stage.__ph=0;fit();needs=true;BAL.kick&&BAL.kick()},180)};
@@ -2075,7 +2075,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     if(k===sig)return;sig=k;
     const proj=h=>{h.getWorldPosition(v);v.project(cam);return v.z>1?null:{x:(v.x+1)/2*W,y:(1-v.y)/2*H}};
     const groups={};lights.forEach(h=>{const q=proj(h);if(!q||q.x<10||q.x>W-10||q.y<10||q.y>H-10)return;const id=h.userData.id,g=groups[id]||(groups[id]={x:0,y:0,n:0});g.x+=q.x;g.y+=q.y;g.n++;if(g.ax==null){const s0=h.userData.st;let r=q;if(s0){v.set(s0[0],s0[1],s0[2]);h.parent.localToWorld(v);v.project(cam);r=v.z>1?null:{x:(v.x+1)/2*W,y:(1-v.y)/2*H}}if(r&&r.x>=10&&r.x<=W-10&&r.y>=10&&r.y<=H-10){g.ax=r.x;g.ay=r.y}}});
-    const zones=[box(document.getElementById('roomsOv')),box(document.getElementById('thermo')),box(stage.querySelector('.stage-ctrl')),box(document.getElementById('phModBtn'))].filter(Boolean);
+    const zones=[box(document.getElementById('roomsOv')),box(document.getElementById('thermo')),box(stage.querySelector('.stage-ctrl')),box(document.getElementById('phModBtn'))].filter(Boolean);if(PH)zones.push({l:W-124,r:W,t:0,b:58,ph:1});/* +N ışık düğmesinin yeri */
     const busy=[];obst.forEach(h=>{const q=proj(h);if(q)busy.push({x:q.x,y:q.y,w:30,h:30})});
     let P=Object.keys(groups).sort().map(id=>{const g=groups[id];return{id,ids:[id],x:g.ax!=null?g.ax:g.x/g.n,y:g.ay!=null?g.ay:g.y/g.n}});
     const byRoom={};P.forEach(p=>{const r=ACC[p.id].room;if(r&&KINDS[ACC[p.id].kind].light)(byRoom[r]=byRoom[r]||[]).push(p)});
@@ -2118,7 +2118,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     const ord=Object.keys(marks).sort((x,y)=>{const a=marks[x].b,b=marks[y].b;return(parseFloat(a.style.top)-parseFloat(b.style.top))||(parseFloat(a.style.left)-parseFloat(b.style.left))});
     if(ord.join()!==(tick.ord||'')){tick.ord=ord.join();if(!ov.contains(document.activeElement))ord.forEach(id=>{ov.insertBefore(marks[id].b,more);ov.insertBefore(marks[id].l,more)})}
     svg.innerHTML=`<path d="${d}" fill="none" stroke="#8c94c9" stroke-width="2" stroke-dasharray="5 4"/><path d="${dOn}" fill="none" stroke="#ffbf5e" stroke-width="2"/>`;
-    const cz=zones.find(z=>z.r>W-20&&z.t<40),top=cz?cz.b+8:12;
+    const cz=zones.find(z=>!z.ph&&z.r>W-20&&z.t<40),top=cz?cz.b+8:12;
     more.hidden=!over.length;if(over.length){more.textContent=`+${over.length} ışık`;more.style.top=top+'px';more.setAttribute('aria-expanded',String(listOpen))}
     if(!over.length)listOpen=false;list.hidden=!listOpen;
     if(listOpen){list.style.top=(top+44)+'px';list.innerHTML='';over.forEach(id=>{const a=ACC[id],b=document.createElement('button');b.type='button';b.className=a.on?'on':'';
