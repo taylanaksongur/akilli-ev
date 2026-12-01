@@ -2183,7 +2183,7 @@ const BAL={on:false,exp:new Set(),kick:()=>{}};
     return accAll().filter(a=>k==='_'?!ROOMS[a.room]:a.room===k).sort((a,b)=>{const i=o.indexOf(a.id),j=o.indexOf(b.id);return (i<0?1e3:i)-(j<0?1e3:j)})}
   const roomKeys=()=>{const all=accAll(),ks=Object.keys(ROOMS).filter(k=>all.some(a=>a.room===k));if(all.some(a=>!ROOMS[a.room]))ks.push('_');return ks};
   const rn=k=>k==='_'?'Diğer':ROOMS[k].name;
-  const stTxt=(a,on)=>isDT(a)?'Uydu kumandası':isTV(a)?(a.on?'Açık':'Kapalı')+(typeof a.ses==='number'?' · Ses '+a.ses:''):NOTOG.test(a.kind)?(a.kind==='camera'?'Canlı görüntü':a.kind==='climate'?'Termostat':sensTxt(a)):on?'Açık':'Kapalı';
+  const stTxt=(a,on)=>isDT(a)?(a.on?'Açık':'Kapalı')+' · uydu kumandası':isTV(a)?(a.on?'Açık':'Kapalı')+(typeof a.ses==='number'?' · Ses '+a.ses:''):NOTOG.test(a.kind)?(a.kind==='camera'?'Canlı görüntü':a.kind==='climate'?'Termostat':sensTxt(a)):on?'Açık':'Kapalı';
   function refreshCounts(){LP.querySelectorAll('.ph-rh small[data-k]').forEach(x=>{const T2=accOf(x.dataset.k).filter(TOG),n=T2.filter(a=>a.on).length;x.textContent=T2.length?n+' / '+T2.length+' açık':''})}
   function setMode(ls,save){LM=ls;if(PH)wrap.style.display=ls?'none':'';else view.classList.toggle('dk-ls',ls);LP.hidden=!ls;
     if(save!==false)try{localStorage.setItem('aksongur-mod',ls?'ls':'3d')}catch(e){}

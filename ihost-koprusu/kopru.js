@@ -549,7 +549,7 @@ try { DT = Object.assign(DT, JSON.parse(fs.readFileSync(DT_DOSYA, 'utf8'))); } c
 let dtCert = null, dtKey = null;
 function dtYukle() { try { dtCert = fs.readFileSync(DT_CERT); dtKey = fs.readFileSync(DT_KEY); } catch { dtCert = dtKey = null; } }
 dtYukle();
-const dtKaydet = () => { try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_DOSYA, JSON.stringify({ ip: DT.ip, token: DT.token, ad: DT.ad })); } catch { } };
+const dtKaydet = () => { try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_DOSYA, JSON.stringify({ ip: DT.ip, token: DT.token, ad: DT.ad, acik: DT.acik })); } catch { } };
 // Kutuya HTTPS isteği (self-signed; istemci sertifikası sunulur)
 function dtIstek(yontem, yol, { token = true, govde = null, sure = 5000 } = {}) {
   return new Promise((ok, red) => {
@@ -566,8 +566,10 @@ function dtIstek(yontem, yol, { token = true, govde = null, sure = 5000 } = {}) 
     if (govde != null) istek.write(govde); istek.end();
   });
 }
+/* Açık/kapalı: kutunun durum sorgusu henüz bilinmiyor (bkz. /digiturk/tani). O zamana dek panelden gönderilen
+   Standby tuşuyla tutulan durum kullanılır; bilinmiyorsa null. Kumandadan kapatılırsa köprü bunu göremez. */
 function dtBilgi() {
-  return { id: 'dt:stb', ad: DT.ad, tur: 'tv', kaynak: 'Digiturk', cevrimici: !!DT.token, acik: true, parlaklik: null, dimmer: false, uydu: true };
+  return { id: 'dt:stb', ad: DT.ad, tur: 'tv', kaynak: 'Digiturk', cevrimici: !!DT.token, acik: typeof DT.acik === 'boolean' ? DT.acik : null, parlaklik: null, dimmer: false, uydu: true };
 }
 async function dtKomut(b) {
   if (!DT.token) throw Object.assign(new Error('Digiturk eşleşmemiş'), { durum: 409 });
@@ -579,11 +581,29 @@ async function dtKomut(b) {
   if (typeof b.tus === 'string') {
     if (!DT_TUS.has(b.tus)) throw Object.assign(new Error('Bilinmeyen tuş'), { durum: 400 });
     await gonder(b.tus);
+    if (b.tus === 'Standby') { DT.acik = DT.acik === false; dtKaydet(); }
+    else if (DT.acik === false) { DT.acik = true; dtKaydet(); }   // başka bir tuş çalıştıysa kutu açıktır
+  }
+  if (typeof b.acik === 'boolean' && b.tus === undefined) {        // panel "aç/kapat" isterse: durum farklıysa Standby
+    if (DT.acik !== b.acik) { await gonder('Standby'); DT.acik = b.acik; dtKaydet(); }
   }
   if (b.kanal != null && String(b.kanal).match(/^\d{1,4}$/)) {
     for (const d of String(b.kanal)) { await gonder(DT_RAKAM[+d]); await new Promise(r => setTimeout(r, 250)); }
     await gonder('OK');
   }
+}
+/* Tanı: kutunun durum bildiren bir adresi var mı? Aday adreslerin yanıt kodu ve ilk 300 karakteri (kutu açıkken
+   ve kapalıyken iki kez çalıştırılıp karşılaştırılır). Belirteç ve sertifika yanıta yazılmaz. */
+async function dtTani() {
+  const adaylar = ['/', '/status', '/info', '/system', '/system/info', '/system/status', '/control', '/control/status', '/control/power',
+    '/control/state', '/power', '/state', '/device', '/device/info', '/service', '/service/current', '/channel', '/channel/current',
+    '/epg/now', '/player', '/player/status', '/authorize/status'];
+  const out = {};
+  for (const y of adaylar) {
+    try { const r = await dtIstek('GET', y, { sure: 3000 }); out[y] = r.kod + ' ' + String(r.govde || '').slice(0, 300); }
+    catch (e) { out[y] = 'HATA ' + e.message; }
+  }
+  return { ip: DT.ip, tutulanDurum: DT.acik ?? null, yanitlar: out };
 }
 // Eşleştirme iki adımda (uzun istek Cloudflare proxy'sinde 504 veriyordu): başla → kod al; sor → onaylandı mı diye kısa kısa bak.
 let dtPair = { kod: '', t: 0, exp: 30 };
@@ -691,6 +711,10 @@ http.createServer(async (req, res) => {
     if (yol === '/digiturk/eslestir-sor' && req.method === 'POST') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
       return yanit(res, 200, await dtEslestirSor());
+    }
+    if (yol === '/digiturk/tani' && req.method === 'GET') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      return yanit(res, 200, await dtTani());
     }
     if (yol === '/digiturk/durum' && req.method === 'GET') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
