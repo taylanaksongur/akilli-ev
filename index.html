@@ -1356,7 +1356,7 @@ $('#pickerBar').addEventListener('click',e=>{if(!edit)return;if(e.target.id==='p
 function startAdd(){edit={name:'',kind:'spot',room:Object.keys(ROOMS)[0],roomAuto:true,src:'iHost',extId:'',dim:false,h:0.5,pts:[]};selId=null;confirmDel=false;formErr='';renderSettings();
   $('#fName')?.focus();toast('Türü seç, sonra plana dokunarak yerleştir')}
 function startEdit(id){const a=ACC[id];if(!a)return;edit=JSON.parse(JSON.stringify(a));edit.roomAuto=false;edit.h=a.h??0.5;selId=id;confirmDel=false;formErr='';renderSettings()}
-function cancelEdit(){edit=null;confirmDel=false;formErr='';renderSettings()}
+function cancelEdit(){try{localStorage.removeItem('aksi-yeni-aksesuar')}catch(e){}edit=null;confirmDel=false;formErr='';renderSettings()}
 function slug(s){return(s||'aksesuar').toLowerCase().replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'aksesuar'}
 function submitEdit(){
   readForm();
@@ -1371,6 +1371,7 @@ function submitEdit(){
   if(edit.kind==='climate')a.setT=prev.setT??22;
   const fl=prev.floor||FLOOR;if(fl!==1)a.floor=fl;
   if(prev.example&&!isNew)a.example=true;
+  try{localStorage.removeItem('aksi-yeni-aksesuar')}catch(e){}
   edit=null;selId=id;saveAcc(a);
   toast(isNew?`${a.name} eklendi`:`${a.name} güncellendi`);
 }
@@ -1863,7 +1864,20 @@ init3D();renderSettings();
   document.querySelectorAll('[data-vm]').forEach(b=>b.addEventListener('click',()=>setMod(mod==='ai'?'3d':'ai')));/* 3D|AI tek düğme */
   window.__aiDraw=r=>{if(r){Z={s:1,x:0,y:0};apply()}draw(r)};setInterval(()=>draw(),60000);setMod(mod);
 })();
-setFloor(FLOOR);initStore().then(watchPin);initWeather();
+setFloor(FLOOR);initStore().then(watchPin).then(yeniAksesuarAl);initWeather();
+/* Aksi "Cihaz ekle" sihirbazından gelen cihaz: ad/tür/kaynak/kat hazır gelir, yalnız plana yerleştirmek kalır.
+   Sözleşme: localStorage 'aksi-yeni-aksesuar' = {t, name, kind, src, extId, floor}; 15 dk geçerli; Kaydet ya da Vazgeç ile silinir
+   (eşitleme sayfayı bir kez yenileyebildiği için okunur okunmaz silinmez). */
+function yeniAksesuarAl(){let y=null;try{y=JSON.parse(localStorage.getItem('aksi-yeni-aksesuar')||'null')}catch(e){}
+  const sil=()=>{try{localStorage.removeItem('aksi-yeni-aksesuar')}catch(e){}};
+  if(!y||!y.t||Date.now()-y.t>15*60e3||!KINDS[y.kind]){if(y)sil();return}
+  const k=window.hesap&&hesap.kullanici();if(!k||k.rol!=='yonetici')return;
+  if(y.extId&&Object.values(ACC).some(a=>a.extId===y.extId)){sil();toast(`${y.name} zaten panelde`);return}
+  setFloor(+y.floor||1);showView('ayarlar');
+  edit={name:String(y.name||'').slice(0,40),kind:y.kind,room:Object.keys(ROOMS)[0],roomAuto:true,src:SRC.includes(y.src)?y.src:'iHost',extId:String(y.extId||''),dim:false,h:0.5,pts:[]};
+  selId=null;confirmDel=false;formErr='';renderSettings();
+  setTimeout(()=>{const p=$('#picker');p&&p.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  toast(`${edit.name}: plana dokunarak yerini seç, sonra Kaydet`)}
 /* ---------- iHost köprüsü (ihost-koprusu/kopru.js) ---------- */
 const IHKEY='aksongur-ihost';let IHOST={url:''};try{Object.assign(IHOST,JSON.parse(localStorage.getItem(IHKEY)||'{}'))}catch(e){}
 let IHLIST=null;
