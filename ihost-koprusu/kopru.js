@@ -796,12 +796,22 @@ http.createServer(async (req, res) => {
 
 // ---- Tünel adresini hesap servisine bildir (panel köprüye hesap servisi üzerinden ulaşır)
 let sonAdres = '';
+/* Sabit adres (ev bilgisayarındaki adlı Cloudflare tüneli → bu köprü). Çalışıyorsa o bildirilir; bilgisayar kapalıysa
+   ya da tünel düşmüşse otomatik olarak geçici trycloudflare adresine dönülür, sabit adres geri gelince ona geçilir. */
+const SABIT_ADRES = process.env.KOPRU_ADRES || 'https://kopru.aksi.systems';
+async function sabitCalisiyor() {
+  try { const r = await fetch(SABIT_ADRES + '/saglik', { signal: AbortSignal.timeout(5000) }); return r.ok && (await r.json()).ok === true; }
+  catch { return false; }
+}
 async function bildir() {
   if (!ANAHTAR) return;
-  let log = '';
-  try { log = fs.readFileSync(CF_LOG, 'utf8'); } catch { return; }
-  const hepsi = log.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
-  const adres = process.env.KOPRU_ADRES || (hepsi && hepsi[hepsi.length - 1]);
+  let adres = SABIT_ADRES && await sabitCalisiyor() ? SABIT_ADRES : '';
+  if (!adres) {
+    let log = '';
+    try { log = fs.readFileSync(CF_LOG, 'utf8'); } catch { return; }
+    const hepsi = log.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/g);
+    adres = hepsi && hepsi[hepsi.length - 1];
+  }
   if (!adres || adres === sonAdres) return;
   try {
     const r = await fetch(HESAP + '/kopru/kayit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -810,5 +820,5 @@ async function bildir() {
     else console.log('Bildirim reddedildi:', r.status, await r.text());
   } catch (e) { console.log('Bildirim gönderilemedi:', e.message); }
 }
-setInterval(bildir, 10000); setTimeout(bildir, 3000);
+setInterval(bildir, 30000); setTimeout(bildir, 3000);
 setTimeout(mqBaglan, 2000);
