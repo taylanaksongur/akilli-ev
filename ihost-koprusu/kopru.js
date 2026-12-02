@@ -326,8 +326,10 @@ async function mrBaglan(b) {
    (bilinmiyor) döner, ham kod 'kod' alanında gelir. Kodlar /meross/hub-tani çıktısıyla netleşince MR_DUMAN güncellenir.
    id = merossh:<hub-uuid>:<alt-id> */
 const mrHubMu = c => /^msh/i.test(c.tur || '');
-const MR_DUMAN = { normal: [23, 170], alarm: [] };      // bkz. /meross/hub-tani
-const mrSuMu = t => /^ms40/.test(t), mrDumanMu = t => /^(gs559|ma151)/.test(t);
+/* Durum kodları (2026-12-02 tanısı): 23 ve 170 normal (170 = hub'lar arası bağlantı durumu). 26/27 susturulmuş alarm.
+   Bunların dışındaki her kod güvenlik için ALARM sayılır; kod panelde ayrıca gösterilir. */
+const MR_DUMAN = { normal: [23, 170], sessiz: [26, 27] };
+const mrSuMu = t => /^ms40/.test(t), mrDumanMu = t => /^(gs559|ma151)/.test(t), mrKapiMu = t => /^ms200/.test(t);
 async function mrAltlar(c) {
   if (c.altlar && Date.now() - (c.altZaman || 0) < 3600e3) return c.altlar;
   try {
@@ -339,39 +341,36 @@ async function mrAltlar(c) {
   } catch (e) { console.log('Meross hub alt cihaz listesi hata:', e.message); }
   return c.altlar || [];
 }
-/* Yanıtın içinde id'si eşleşen nesneleri bul (hub yanıtlarının biçimi sürüme göre değişebiliyor) */
-function mrIdBul(o, id, cb, d = 0) {
-  if (!o || typeof o !== 'object' || d > 6) return;
-  if (Array.isArray(o)) { o.forEach(x => mrIdBul(x, id, cb, d + 1)); return; }
-  if (o.id !== undefined && String(o.id) === id) cb(o);
-  for (const k in o) if (o[k] && typeof o[k] === 'object') mrIdBul(o[k], id, cb, d + 1);
-}
 async function mrHubSor(c, ns, payload) {
   try { const j = await mrIstek(c, 'GET', ns, payload); return j && j.header && j.header.method !== 'ERROR' ? j.payload : null; } catch { return null; }
 }
 async function mrHubListe(c) {
   const altlar = await mrAltlar(c);
   if (!altlar.length) return [];
-  const su = altlar.filter(a => mrSuMu(a.tur)), du = altlar.filter(a => mrDumanMu(a.tur));
-  const [dg, sp, dp, pp] = await Promise.all([
-    mrHubSor(c, 'Appliance.Digest.Hub', {}),
-    su.length ? mrHubSor(c, 'Appliance.Hub.Sensor.WaterLeak', { waterLeak: su.map(a => ({ id: a.id })) }) : null,
-    du.length ? mrHubSor(c, 'Appliance.Hub.Sensor.Smoke', { smokeAlarm: du.map(a => ({ id: a.id })) }) : null,
-    mrHubSor(c, 'Appliance.Hub.Battery', { battery: altlar.map(a => ({ id: a.id })) })]);
+  const ids = altlar.map(a => ({ id: a.id }));
+  const [hepsi, pil] = await Promise.all([mrHubSor(c, 'Appliance.Hub.Sensor.All', { all: ids }), mrHubSor(c, 'Appliance.Hub.Battery', { battery: ids })]);
+  const bul = (liste, id) => (Array.isArray(liste) ? liste : []).find(x => x && String(x.id) === id) || null;
   return altlar.map(a => {
-    let cevrimici = !!dg, alarm = null, kod = null, pil = null, zaman = null;
-    mrIdBul(dg, a.id, o => { if (typeof o.status === 'number') cevrimici = o.status === 1; if (o.lastActiveTime) zaman = o.lastActiveTime * 1000; });
-    if (mrSuMu(a.tur)) mrIdBul(sp, a.id, o => {
-      const v = o.latestWaterLeak !== undefined ? o.latestWaterLeak : o.waterLeak;
-      if (typeof v === 'number' || typeof v === 'boolean') alarm = !!v;
-      if (o.latestSampleTime) zaman = o.latestSampleTime * 1000; });
-    if (mrDumanMu(a.tur)) mrIdBul(dp, a.id, o => {
-      if (typeof o.status === 'number') { kod = o.status; alarm = MR_DUMAN.normal.includes(kod) ? false : MR_DUMAN.alarm.includes(kod) ? true : null; }
-      if (o.timestamp) zaman = o.timestamp * 1000; });
-    mrIdBul(pp, a.id, o => { if (typeof o.value === 'number') pil = o.value; });
-    return { id: `merossh:${c.uuid}:${a.id}`, ad: a.ad, kaynak: 'Meross', parlaklik: null, dimmer: false, acik: null,
-      tur: mrSuMu(a.tur) ? 'waterLeakDetector' : mrDumanMu(a.tur) ? 'smokeDetector' : 'sensor', model: a.tur,
-      cevrimici, alarm, alarmTur: mrSuMu(a.tur) ? 'su' : mrDumanMu(a.tur) ? 'duman' : null, kod, pil, alarmZaman: zaman };
+    const o = bul(hepsi && hepsi.all, a.id) || {}, p = bul(pil && pil.battery, a.id);
+    const cevrimici = o.online ? o.online.status === 1 : false;
+    let alarm = null, kod = null, zaman = o.online && o.online.lastActiveTime ? o.online.lastActiveTime * 1000 : null, tur = 'sensor', alarmTur = null, sessiz = false;
+    if (mrSuMu(a.tur)) {
+      tur = 'waterLeakDetector'; alarmTur = 'su';
+      if (o.waterLeak && typeof o.waterLeak.latestWaterLeak === 'number') alarm = o.waterLeak.latestWaterLeak === 1;
+    } else if (mrDumanMu(a.tur)) {
+      tur = 'smokeDetector'; alarmTur = 'duman';
+      if (o.smokeAlarm && typeof o.smokeAlarm.status === 'number') {
+        kod = o.smokeAlarm.status;
+        sessiz = MR_DUMAN.sessiz.includes(kod);
+        alarm = !MR_DUMAN.normal.includes(kod) && !sessiz;
+        if (alarm) console.log(`Meross duman ALARM: ${a.ad} kod ${kod}`);
+      }
+    } else if (mrKapiMu(a.tur)) {
+      tur = 'contactSensor'; alarmTur = 'kapi';
+      if (o.doorWindow && typeof o.doorWindow.status === 'number') alarm = o.doorWindow.status === 1;   // 1 = açık
+    }
+    return { id: `merossh:${c.uuid}:${a.id}`, ad: a.ad, kaynak: 'Meross', hub: c.ad, parlaklik: null, dimmer: false, acik: null,
+      tur, model: a.tur, cevrimici, alarm, alarmTur, kod, sessiz, pil: p && typeof p.value === 'number' ? p.value : null, alarmZaman: zaman };
   });
 }
 /* Tanı: hub'ın desteklediği komutlar ve ham yanıtlar (yalnız yönetici; şifre/anahtar içermez) */
