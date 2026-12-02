@@ -566,9 +566,28 @@ function dtIstek(yontem, yol, { token = true, govde = null, sure = 5000 } = {}) 
     if (govde != null) istek.write(govde); istek.end();
   });
 }
-/* Açık/kapalı: kutunun durum sorgusu henüz bilinmiyor (bkz. /digiturk/tani). O zamana dek panelden gönderilen
-   Standby tuşuyla tutulan durum kullanılır; bilinmiyorsa null. Kumandadan kapatılırsa köprü bunu göremez. */
+/* Açık/kapalı: kutu GET /system/status ile {entries:[{status:"playing",...}]} döndürür (2026-12-02 tanısı).
+   Oynatan bir çıkış varsa açık; liste boşsa ya da durum standby/stopped/idle/off ise kapalı. Bekleme modunda kutu
+   HTTP isteklerine yanıt vermiyor (TCP açık kalıyor): üst üste 2 zaman aşımı da kapalı sayılır. En çok 10 sn'de bir sorulur. */
+let dtSor = { t: 0, sure: 0, ham: '', calisiyor: false };
+async function dtDurumTazele() {
+  if (!DT.ip || !DT.token || !dtCert || dtSor.calisiyor || Date.now() - dtSor.t < 10000) return;
+  dtSor.calisiyor = true; dtSor.t = Date.now();
+  let yeni = null;
+  try {
+    const r = await dtIstek('GET', '/system/status', { sure: 3000 });
+    dtSor.sure = 0; dtSor.ham = String(r.govde || '').slice(0, 300);
+    if (r.kod === 200) {
+      const j = JSON.parse(r.govde || '{}'), e = Array.isArray(j.entries) ? j.entries : [];
+      const durumlar = e.map(x => String(x.status || '').toLowerCase());
+      yeni = durumlar.some(d => d && !/standby|stop|idle|off|sleep/.test(d)) ? true : false;
+    }
+  } catch (e) { dtSor.ham = 'hata: ' + e.message; if (++dtSor.sure >= 2) yeni = false; }
+  if (yeni !== null && yeni !== DT.acik) { DT.acik = yeni; dtKaydet(); }
+  dtSor.calisiyor = false;
+}
 function dtBilgi() {
+  dtDurumTazele();
   return { id: 'dt:stb', ad: DT.ad, tur: 'tv', kaynak: 'Digiturk', cevrimici: !!DT.token, acik: typeof DT.acik === 'boolean' ? DT.acik : null, parlaklik: null, dimmer: false, uydu: true };
 }
 async function dtKomut(b) {
@@ -595,9 +614,7 @@ async function dtKomut(b) {
 /* Tanı: kutunun durum bildiren bir adresi var mı? Aday adreslerin yanıt kodu ve ilk 300 karakteri (kutu açıkken
    ve kapalıyken iki kez çalıştırılıp karşılaştırılır). Belirteç ve sertifika yanıta yazılmaz. */
 async function dtTani() {
-  const adaylar = ['/', '/status', '/info', '/system', '/system/info', '/system/status', '/control', '/control/status', '/control/power',
-    '/control/state', '/power', '/state', '/device', '/device/info', '/service', '/service/current', '/channel', '/channel/current',
-    '/epg/now', '/player', '/player/status', '/authorize/status'];
+  const adaylar = ['/system/status', '/system/info', '/system/power', '/system/standby', '/system/channel', '/system/service'];
   const out = {};
   for (const y of adaylar) {
     try { const r = await dtIstek('GET', y, { sure: 3000 }); out[y] = r.kod + ' ' + String(r.govde || '').slice(0, 300); }
@@ -718,7 +735,7 @@ http.createServer(async (req, res) => {
     }
     if (yol === '/digiturk/durum' && req.method === 'GET') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
-      return yanit(res, 200, { ip: DT.ip || null, kurulu: !!(dtCert && dtKey), eslesti: !!DT.token });
+      return yanit(res, 200, { ip: DT.ip || null, kurulu: !!(dtCert && dtKey), eslesti: !!DT.token, acik: DT.acik ?? null, sonYanit: dtSor.ham });
     }
     if (yol === '/meross/giris' && req.method === 'POST') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
