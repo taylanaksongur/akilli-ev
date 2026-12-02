@@ -13,13 +13,15 @@ wget -qO /k.js "$DEPO/kopru.js?t=$(date +%s)" || { echo "kopru.js indirilemedi";
 [ -x /cf ] || { wget -qO /cf "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$MIM" && chmod +x /cf; } || { echo "cloudflared indirilemedi"; exit 1; }
 
 PORT=${PORT:-8787}
+# Adlı tünel jetonu: ortam değişkeni ya da panelden kaydedilen /data/tunel-token (konteyneri yeniden kurmadan)
+[ -z "$TUNEL_TOKEN" ] && [ -s /data/tunel-token ] && TUNEL_TOKEN=$(cat /data/tunel-token)
 if [ -n "$TUNEL_TOKEN" ]; then
-  /cf tunnel --no-autoupdate run --token "$TUNEL_TOKEN" &
-else
-  # Hızlı tünel: adres kayıtlarda "trycloudflare.com" satırında görünür
-  /cf tunnel --no-autoupdate --url "http://localhost:$PORT" > /tmp/cf.log 2>&1 &
-  ( sleep 15; grep -Eo "https://[a-z0-9-]+\.trycloudflare\.com" /tmp/cf.log | tail -1 ) &
+  # Sabit adres (kopru.aksi.systems). Köprü bunun çalıştığını görünce hesap servisine bunu bildirir.
+  /cf tunnel --no-autoupdate run --url "http://localhost:$PORT" --token "$TUNEL_TOKEN" > /tmp/cf-adli.log 2>&1 &
 fi
+# Hızlı tünel her zaman yedek olarak açılır: adlı tünel düşerse köprü bu adrese döner
+/cf tunnel --no-autoupdate --url "http://localhost:$PORT" > /tmp/cf.log 2>&1 &
+( sleep 15; grep -Eo "https://[a-z0-9-]+\.trycloudflare\.com" /tmp/cf.log | tail -1 ) &
 # Meross bulut bağlantısı için mqtt paketi (bir kez, /data'ya)
 mkdir -p /data && cd /data && { [ -d node_modules/mqtt ] || npm i --no-audit --no-fund --silent mqtt@5 >/dev/null 2>&1 || echo "mqtt kurulamadı"; }
 # LG webOS TV kontrolü için lgtv2 (bir kez, /data'ya)

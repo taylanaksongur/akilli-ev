@@ -26,6 +26,7 @@ if (!ANAHTAR) {
   }
 }
 const CF_LOG = '/tmp/cf.log';
+const TUNEL_DOSYA = '/data/tunel-token';
 
 let cubeToken = process.env.CUBE_TOKEN || '';
 try { cubeToken = cubeToken || fs.readFileSync(TOKEN_DOSYA, 'utf8').trim(); } catch { }
@@ -728,6 +729,23 @@ http.createServer(async (req, res) => {
     if (yol === '/digiturk/eslestir-sor' && req.method === 'POST') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
       return yanit(res, 200, await dtEslestirSor());
+    }
+    // Adlı Cloudflare tüneli jetonu: /data/tunel-token'a yazılır, köprü yeniden başlayınca baslat.sh kullanır.
+    // Jeton yanıta, kayıtlara yazılmaz. Durum sorgusu yalnız var/yok ve sabit adresin çalışıp çalışmadığını söyler.
+    if (yol === '/tunel/durum' && req.method === 'GET') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      return yanit(res, 200, { jeton: fs.existsSync(TUNEL_DOSYA), adres: SABIT_ADRES, calisiyor: await sabitCalisiyor(), bildirilen: sonAdres });
+    }
+    if (yol === '/tunel/jeton' && req.method === 'POST') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      const b = await govdeOku(req), j = String(b.jeton || '').trim();
+      let ok = false; try { const d = JSON.parse(Buffer.from(j, 'base64').toString('utf8')); ok = !!(d.a && d.t && d.s); } catch { }
+      if (!ok || j.length > 2000) return yanit(res, 400, { hata: 'Bu bir Cloudflare tünel jetonu gibi görünmüyor' });
+      fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(TUNEL_DOSYA, j, { mode: 0o600 });
+      console.log('Tünel jetonu kaydedildi; köprü yeniden başlıyor');
+      yanit(res, 200, { tamam: true, yenidenBasliyor: true });
+      setTimeout(() => process.exit(0), 1500);   // konteyner "her zaman yeniden başlat" ayarında: baslat.sh jetonla açılır
+      return;
     }
     if (yol === '/digiturk/tani' && req.method === 'GET') {
       if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
