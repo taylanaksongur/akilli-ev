@@ -722,7 +722,7 @@ http.createServer(async (req, res) => {
         const cert = (b.pem.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/) || [])[0];
         const key = (b.pem.match(/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC )?PRIVATE KEY-----/) || [])[0];
         if (!cert || !key) return yanit(res, 400, { hata: 'Sertifika paketinde cert ya da anahtar bulunamadı' });
-        try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_CERT, cert, { mode: 0o600 }); fs.writeFileSync(DT_KEY, key, { mode: 0o600 }); } catch { }
+        try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(DT_CERT, cert, { mode: 0o600 }); fs.writeFileSync(DT_KEY, key, { mode: 0o600 }); setTimeout(dtPaylas, 500); } catch { }
         dtYukle();
       }
       dtKaydet();
@@ -752,6 +752,14 @@ http.createServer(async (req, res) => {
       console.log('Tünel jetonu kaydedildi; köprü yeniden başlıyor');
       yanit(res, 200, { tamam: true, yenidenBasliyor: true });
       setTimeout(() => process.exit(0), 1500);   // konteyner "her zaman yeniden başlat" ayarında: baslat.sh jetonla açılır
+      return;
+    }
+    // Yönetici köprüyü uzaktan yeniden başlatır; baslat.sh açılışta GitHub'daki güncel kopru.js'i indirir.
+    if (yol === '/yeniden-baslat' && req.method === 'POST') {
+      if (k.rol !== 'yonetici') return yanit(res, 403, { hata: 'Yalnız yönetici' });
+      console.log('Yönetici isteğiyle yeniden başlıyor');
+      yanit(res, 200, { tamam: true, yenidenBasliyor: true });
+      setTimeout(() => process.exit(0), 1500);
       return;
     }
     if (yol === '/digiturk/tani' && req.method === 'GET') {
@@ -842,9 +850,23 @@ async function bildir() {
   try {
     const r = await fetch(HESAP + '/kopru/kayit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ ad: 'ihost', url: adres, anahtar: ANAHTAR }, GRUP ? { grup: GRUP, izin: IZIN } : {})) });
-    if (r.ok) { sonAdres = adres; console.log('Hesap servisine bildirildi:', adres); }
+    if (r.ok) { sonAdres = adres; console.log('Hesap servisine bildirildi:', adres); dtPaylas(); }
     else console.log('Bildirim reddedildi:', r.status, await r.text());
   } catch (e) { console.log('Bildirim gönderilemedi:', e.message); }
 }
 setInterval(bildir, 30000); setTimeout(bildir, 3000);
+
+/* Ana ev: Digiturk sertifikası hesap servisinde saklanır (köprü anahtarıyla); yeni evler sihirbazda "Kur" deyince
+   kendi köprülerine aktarılır. Açılışta ve sertifika değişince bir kez gönderilir. Yeni evlerin köprüleri göndermez. */
+let dtPaylasildi = '';
+async function dtPaylas() {
+  if (GRUP) return;
+  let pem; try { pem = fs.readFileSync(DT_CERT, 'utf8').trim() + '\n' + fs.readFileSync(DT_KEY, 'utf8').trim() + '\n'; } catch { return; }
+  if (pem === dtPaylasildi) return;
+  try {
+    const r = await fetch(HESAP + '/kopru/digiturk-sertifika', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ad: 'ihost', anahtar: ANAHTAR, pem }) });
+    if (r.ok) { dtPaylasildi = pem; console.log('Digiturk sertifikası hesap servisine bildirildi'); }
+    else console.log('Digiturk sertifikası bildirilemedi:', r.status);
+  } catch (e) { console.log('Digiturk sertifikası gönderilemedi:', e.message); }
+}
 setTimeout(mqBaglan, 2000);
