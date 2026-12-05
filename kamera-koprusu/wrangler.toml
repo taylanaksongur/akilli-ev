@@ -9,3 +9,9 @@ keep_vars = true
 [[services]]
 binding = "HESAP"
 service = "aksi-hesap"
+
+# Yeni evlerin Imou bilgileri ve kamera listesi: hesap servisinin iç kapısı (internetten ulaşılamaz)
+[[services]]
+binding = "IC"
+service = "aksi-hesap"
+entrypoint = "IcKamera"

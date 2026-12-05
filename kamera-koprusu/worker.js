@@ -79,11 +79,10 @@ async function play(env, dev, b, e, kaynak) {
    Oturum yanıtı 60 sn önbelleklenir: alan izni değişikliği en geç 1 dk içinde geçerli olur. */
 const OTURUM = new Map(), OTURUM_MS = 60e3;
 /* Ev, belirtecin önekinden anlaşılır ("<evkodu>.…"); öneksiz belirteç ana evdir (Taylan). Yeni evlerin Imou bilgileri ve
-   kamera listesi her istekte hesap servisinden (ortak gizli anahtarla, servis bağlantısıyla) alınır: kurulumdaki değişiklik hemen görünür. */
+   kamera listesi her istekte hesap servisinin iç kapısından (IcKamera, yalnız servis bağlantısıyla) alınır: kurulumdaki değişiklik hemen görünür. */
 async function evAyar(env, grup) {
-  const r = await env.HESAP.fetch(new Request('https://aksi-hesap/ic/kamera?grup=' + grup, { headers: { 'X-Ic': env.IC_ANAHTAR || '' } }));
-  if (!r.ok) throw Object.assign(new Error('Ev ayarları alınamadı'), { kod: 503 });
-  const j = await r.json();
+  const j = await env.IC.kamera(grup);   // hesap servisinin iç kapısı (servis bağlantısı)
+  if (!j) throw Object.assign(new Error('Ev bulunamadı'), { kod: 403 });
   const v = { kimlik: j.imou ? { IMOU_APPID: j.imou.appId, IMOU_SECRET: j.imou.secret } : null,
     kameralar: {} };
   // Tekne paneli kameraları "on" ve "arka" kimlikleriyle arar: teknenin ilk iki kamerası bu kimlikleri alır.
