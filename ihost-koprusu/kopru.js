@@ -9,7 +9,14 @@
 const http = require('http');
 const fs = require('fs');
 
-const CUBE = (process.env.CUBE_ADRES || '').replace(/\/+$/, '');
+const CUBE = (process.env.CUBE_ADRES || 'http://127.0.0.1').replace(/\/+$/, '');   // Docker host ağında iHost'un kendisi
+/* Yeni evler: AKSI_KOD = "<evkodu>.<izin>" (Aksi kurulum sihirbazı verir). İzin bir kez kullanılır; ev kodu /data'da kalır.
+   Ana ev (Taylan) için boş: davranış eskisiyle aynı. */
+const KOD = (process.env.AKSI_KOD || '').trim();
+let GRUP = /^[0-9a-f]{8}\./.test(KOD) ? KOD.slice(0, 8) : '';
+const IZIN = GRUP ? KOD.slice(9) : '';
+try { GRUP = GRUP || fs.readFileSync('/data/aksi-grup', 'utf8').trim(); } catch { }
+if (GRUP) { try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync('/data/aksi-grup', GRUP); } catch { } }
 const PORT = +process.env.PORT || 8787;
 const HESAP = process.env.HESAP || 'https://aksi-hesap.aksongur.workers.dev';
 const KAYNAKLAR = (process.env.KAYNAK || 'https://taylanaksongur.github.io,https://aksi.systems').split(',').map(x => x.trim()).filter(Boolean);
@@ -37,13 +44,13 @@ try { cubeToken = cubeToken || fs.readFileSync(TOKEN_DOSYA, 'utf8').trim(); } ca
 const oturumlar = new Map(), OTURUM_MS = 60e3, RED_MS = 15e3;
 async function kullanici(req) {
   const b = req.headers.authorization || '';
-  if (!/^Bearer [A-Za-z0-9_-]{20,100}$/.test(b)) return null;
+  if (!/^Bearer (?:[0-9a-f]{8}\.)?[A-Za-z0-9_-]{20,100}$/.test(b)) return null;
   const t = b.slice(7);
   const o = oturumlar.get(t);
   if (o && o.son > Date.now()) return o.k;
   oturumlar.delete(t);
   let r;
-  try { r = await fetch(HESAP + '/ben', { headers: { Authorization: b }, signal: AbortSignal.timeout(5000) }); }
+  try { r = await fetch(HESAP + '/ben' + (GRUP ? '?grup=' + GRUP : ''), { headers: { Authorization: b }, signal: AbortSignal.timeout(5000) }); }
   catch { throw Object.assign(new Error('Hesap servisine ulaşılamadı'), { durum: 503 }); }
   if (r.status === 401) { oturumlar.set(t, { k: null, son: Date.now() + RED_MS }); return null; }
   if (!r.ok) throw Object.assign(new Error('Hesap servisi yanıt vermedi'), { durum: 503 });
@@ -679,6 +686,7 @@ http.createServer(async (req, res) => {
         return yanit(res, 409, { hata: 'iHost üstündeki düğmeye bas, sonra 5 dakika içinde tekrar dene' });
       cubeToken = j.data.token;
       try { fs.mkdirSync('/data', { recursive: true }); fs.writeFileSync(TOKEN_DOSYA, cubeToken); } catch { }
+      await onTazele('ih');   // cihaz listesi hemen gelsin (eşleşmeden önceki boş liste dönmesin)
       return yanit(res, 200, { ok: true });
     }
     if (yol === '/cosa/giris' && req.method === 'POST') {
@@ -815,7 +823,8 @@ http.createServer(async (req, res) => {
 let sonAdres = '';
 /* Sabit adres (ev bilgisayarındaki adlı Cloudflare tüneli → bu köprü). Çalışıyorsa o bildirilir; bilgisayar kapalıysa
    ya da tünel düşmüşse otomatik olarak geçici trycloudflare adresine dönülür, sabit adres geri gelince ona geçilir. */
-const SABIT_ADRES = process.env.KOPRU_ADRES || 'https://kopru.aksi.systems';
+// Sabit adres yalnız ana evde varsayılan; yeni evler kendi adlı tünelini KOPRU_ADRES ile verir, yoksa hızlı tünel.
+const SABIT_ADRES = process.env.KOPRU_ADRES || (GRUP ? '' : 'https://kopru.aksi.systems');
 async function sabitCalisiyor() {
   try { const r = await fetch(SABIT_ADRES + '/saglik', { signal: AbortSignal.timeout(5000) }); return r.ok && (await r.json()).ok === true; }
   catch { return false; }
@@ -832,7 +841,7 @@ async function bildir() {
   if (!adres || adres === sonAdres) return;
   try {
     const r = await fetch(HESAP + '/kopru/kayit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ad: 'ihost', url: adres, anahtar: ANAHTAR }) });
+      body: JSON.stringify(Object.assign({ ad: 'ihost', url: adres, anahtar: ANAHTAR }, GRUP ? { grup: GRUP, izin: IZIN } : {})) });
     if (r.ok) { sonAdres = adres; console.log('Hesap servisine bildirildi:', adres); }
     else console.log('Bildirim reddedildi:', r.status, await r.text());
   } catch (e) { console.log('Bildirim gönderilemedi:', e.message); }
