@@ -268,7 +268,7 @@ input[type=text],input[type=number],select{width:100%;background:var(--panel-2);
 .scene strong{display:block;font-size:13px;font-family:var(--f-display)}
 .scene small{opacity:.85;font-size:11px}
 
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(30px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;transition:.25s;pointer-events:none;z-index:20;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(30px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;transition:.25s;pointer-events:none;z-index:95;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 @media (max-width:980px){.acc-layout{grid-template-columns:minmax(0,1fr)}}
@@ -335,7 +335,24 @@ html.ph #view-kontrol{position:relative}#phModBtn{position:absolute;top:0;left:0
 .rk-rock button{border:0;border-radius:0;box-shadow:none;background:none;flex:1;font-size:22px;color:#dfe3ea}
 .rk-rock button:active{background:#3b4bd6;transform:none}
 .rk-rock span{flex:0 0 auto;text-align:center;font-size:9.5px;color:#7b8396;padding:3px 0;letter-spacing:1.5px}
-.rk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px}.rk-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:9px}
+.rk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px}
+.rk-rock .rk-kl{flex:0 0 auto;min-height:46px;font-size:17px;line-height:1;color:#c9d3ff;border-top:1px solid #363c49;border-bottom:1px solid #363c49;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0}
+.rk-rock .rk-kl small{font-size:8px;letter-spacing:.6px;color:#8f99b3;font-weight:700}
+.kl{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:430px;height:86dvh;z-index:92;display:flex;flex-direction:column;padding:16px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b1f27,#121419);border:1px solid #2a2f3a;border-radius:26px 26px 0 0;color:#e7eaf0;box-shadow:0 -12px 44px #000a}
+.kl-bd{position:fixed;inset:0;z-index:91;background:#0008}
+.kl-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.kl-h strong{flex:1;font-size:18px}
+.kl-h button{width:40px;height:40px;border-radius:50%;background:#2c313c;color:#e7eaf0;border:1px solid #363c49;font-size:16px}
+.kl input{width:100%;box-sizing:border-box;min-height:44px;border-radius:14px;border:1px solid #363c49;background:#20252f;color:#e7eaf0;font-size:16px;padding:0 14px;margin-bottom:10px}
+.kl-c{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;scrollbar-width:none}.kl-c::-webkit-scrollbar{display:none}
+.kl-c button{flex:0 0 auto;min-height:36px;padding:0 13px;border-radius:18px;border:1px solid #363c49;background:#232833;color:#aeb6c4;font-size:13px;font-weight:600}
+.kl-c button.on{background:#3b4bd6;border-color:#4a59e0;color:#fff}
+.kl-l{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.kl-r{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid #262b35;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kl-r:active{background:#2a3350}
+.kl-r b{flex:0 0 52px;height:36px;border-radius:10px;background:#262c38;border:1px solid #363c49;display:flex;align-items:center;justify-content:center;font-size:15px;color:#c9d3ff}
+.kl-r span{flex:1;font-size:15px}.kl-r small{display:block;font-size:11px;color:#7b8396}
+.kl-r i{font-style:normal;font-size:22px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#59606f}.kl-r i.on{color:#f1c40f}
+.kl-bos{padding:30px 10px;text-align:center;color:#7b8396;font-size:14px}.rk-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:9px}
 .ph-sh-n{color:#aab2dd;font-size:14px;margin:0 0 12px}
 
 .med{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:10px}
@@ -1253,7 +1270,7 @@ function openRemote(a){
     '<div class="rk-mid">'+
       '<div class="rk-rock">'+T_('VOLUMEUP','+','Ses +')+'<span>SES</span>'+T_('VOLUMEDOWN','−','Ses −')+'</div>'+
       '<div class="rk-dial">'+T_('UP','▲','Yukarı','du')+T_('LEFT','◀','Sol','dl')+T_('ENTER','OK','Tamam','dok')+T_('RIGHT','▶','Sağ','dr')+T_('DOWN','▼','Aşağı','dd')+'</div>'+
-      '<div class="rk-rock">'+T_('CHANNELUP','∧','Kanal +')+'<span>KANAL</span>'+T_('CHANNELDOWN','∨','Kanal −')+'</div>'+
+      '<div class="rk-rock">'+T_('CHANNELUP','∧','Kanal +')+KL_BTN+T_('CHANNELDOWN','∨','Kanal −')+'</div>'+
     '</div>'+
     '<div class="rk-g">'+T_('BACK','Geri')+T_('MENU','Menü')+T_('INFO','Bilgi')+'</div>'+
     '<div class="rk-g4">'+T_('REWIND','◀◀','Geri sar')+T_('PLAY','▶','Oynat')+T_('PAUSE','❙❙','Duraklat')+T_('FASTFORWARD','▶▶','İleri sar')+'</div>'+
@@ -1261,12 +1278,45 @@ function openRemote(a){
     '<div class="rk-g">'+B('uygulama:netflix','Netflix')+B('uygulama:youtube.leanback.v4','YouTube')+B('uygulama:com.apple.appletv','Apple TV')+'</div>';
   rk.querySelector('strong').textContent=a.name||'TV';
   const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
-  rk.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||erken())return;const s=b.dataset.k,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
+  rk.onclick=e=>{if(e.target.closest('[data-kl]')){if(!erken())openKanallar({});return}const b=e.target.closest('button[data-k]');if(!b||erken())return;const s=b.dataset.k,i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1);
     if(s==='x')return kapat();
     if(navigator.vibrate)navigator.vibrate(12);
     if(k==='tus'&&(v==='CHANNELUP'||v==='CHANNELDOWN'))return dtGonder({},{tus:v==='CHANNELUP'?'ProgramUp':'ProgramDown'});
     tvKomut(ACC[a.id]||a,k==='guc'?{acik:v==='1'}:{[k]:v})};
   document.body.append(bd,rk);
+}
+// Digiturk hazır kanal listesi: dokununca kanal numarası rakam rakam kutuya basılır.
+const DT_KANAL=[[1,"beIN HD","Diğer"],[2,"beIN Movies Premiere HD","Film/Dizi"],[3,"beIN Movies Premiere 2 HD","Film/Dizi"],[4,"beIN Movies Turk HD","Film/Dizi"],[5,"beIN Movies Stars HD","Film/Dizi"],[6,"beIN SERIES 1 HD","Film/Dizi"],[7,"beIN SERIES 2 HD","Film/Dizi"],[18,"beIN İz TV HD","Belgesel"],[19,"beIN Home & Entertainment HD","Yaşam"],[21,"beIN Gurme HD","Yaşam"],[22,"Show TV HD","Ulusal"],[23,"TRT 1 HD","Ulusal"],[24,"Kanal D HD","Ulusal"],[25,"ATV HD","Ulusal"],[26,"NOW TV","Ulusal"],[27,"Star TV HD","Ulusal"],[28,"TV8 HD","Ulusal"],[29,"360 HD","Haber"],[30,"CNBC-e","Ulusal"],[31,"Bloomberg HT HD","Haber"],[32,"A Haber HD","Haber"],[33,"TRT Haber HD","Haber"],[34,"Kanal 7 HD","Ulusal"],[35,"A2 TV HD","Ulusal"],[36,"Beyaz TV HD","Ulusal"],[37,"tv100","Haber"],[38,"Ülke TV HD","Haber"],[39,"TVNET HD","Haber"],[40,"Kanal 24 HD","Haber"],[41,"NTV HD","Haber"],[42,"CNN Türk HD","Haber"],[43,"A Para","Haber"],[44,"Habertürk HD","Haber"],[45,"TGRT Haber","Haber"],[46,"Ekotürk TV","Haber"],[47,"Haber Global HD","Haber"],[48,"TELE1 TV","Haber"],[49,"Ekol TV HD","Haber"],[50,"Flash Haber HD","Haber"],[51,"Lider Haber TV","Haber"],[52,"ULUSAL TV","Ulusal"],[53,"Halk TV HD","Haber"],[54,"Teve2 HD","Ulusal"],[55,"TV8,5","Ulusal"],[56,"TRT 3 - TRT Spor","Spor"],[57,"TRT Avaz","Ulusal"],[58,"TRT Kurdi","Ulusal"],[59,"Türk Haber TV","Haber"],[60,"Sözcü TV","Haber"],[61,"TRT Türk","Ulusal"],[62,"KRT","Haber"],[63,"Bengütürk","Ulusal"],[65,"TV4","Ulusal"],[66,"TRT 2 HD","Ulusal"],[67,"VAV TV","Ulusal"],[68,"Diyanet TV","Ulusal"],[69,"Akit TV HD","Ulusal"],[70,"GZT","Ulusal"],[71,"Bi Kanal","Ulusal"],[72,"MK TV","Ulusal"],[73,"TYT Türk","Ulusal"],[75,"HT Spor","Spor"],[76,"FB TV HD","Spor"],[77,"beIN Sports 1 HD","Spor"],[78,"beIN Sports 2 HD","Spor"],[79,"beIN Sports 3 HD","Spor"],[80,"beIN Sports 4 HD","Spor"],[81,"beIN Sports 5 HD","Spor"],[82,"beIN Sports MAX 1 HD","Spor"],[83,"beIN Sports MAX 2 HD","Spor"],[85,"beIN Sports Haber HD","Spor"],[87,"TRT Spor Yıldız","Spor"],[88,"A Spor HD","Spor"],[89,"TJK TV","Spor"],[90,"Sports TV","Spor"],[91,"Eurosport 1 HD","Spor"],[92,"Eurosport 2 HD","Spor"],[99,"TLC","Yaşam"],[101,"MCM Top HD","Müzik"],[104,"TRT Müzik","Müzik"],[105,"TMB TV","Müzik"],[114,"BBC First","Film/Dizi"],[131,"TV5 Monde Europe","Yabancı"],[133,"TRT Arabi","Yabancı"],[134,"CGTN HD","Yabancı"],[138,"Euro News","Haber"],[140,"A News HD","Haber"],[141,"BBC World News HD","Haber"],[142,"TRT World HD","Haber"],[144,"Al Jazeera English HD","Haber"],[145,"Al Jazeera","Haber"],[146,"France 24 HD","Haber"],[147,"Al Quran Al Kareem TV HD","Yabancı"],[148,"Al Sunnah Al Nabawiyah TV HD","Yabancı"],[149,"NHK World Japan TV","Haber"],[152,"TRT EBA TV HD","Çocuk"],[160,"TRT Çocuk","Çocuk"],[161,"CBEEBIES HD","Çocuk"],[162,"Baby TV","Çocuk"],[164,"Da Vinci","Çocuk"],[165,"Disney Junior","Çocuk"],[166,"STOON TV","Çocuk"],[169,"Cartoon Network","Çocuk"],[170,"Minika GO","Çocuk"],[171,"Nick Jr.","Çocuk"],[174,"Minika Çocuk","Çocuk"],[181,"National Geographic HD","Belgesel"],[183,"BBC Earth HD","Belgesel"],[184,"Tarih TV","Belgesel"],[185,"Nat Geo Wild HD","Belgesel"],[186,"DMAX HD","Belgesel"],[189,"Yaban TV","Belgesel"],[190,"TRT Belgesel HD","Belgesel"],[191,"Discovery Channel HD","Belgesel"],[193,"TGRT Belgesel","Belgesel"],[194,"CGTN Documentary HD","Belgesel"],[201,"beIN BOX OFFICE 1","Film/Dizi"],[204,"Taraftar HD","Spor"],[205,"Taraftar 2 HD","Spor"],[206,"Taraftar 3 HD","Spor"],[224,"Euro D","Ulusal"],[227,"Euro Star","Ulusal"],[228,"TGRT EU","Ulusal"],[230,"Show Turk","Ulusal"],[231,"ATV Avrupa","Ulusal"],[399,"TRT 4K","Yaşam"],[400,"Digiturk 4K","Yaşam"]];
+const KL_BTN='<button type="button" data-kl="1" class="rk-kl" aria-label="Kanal listesi">☰<small>KANALLAR</small></button>';
+const DT_RAKAM=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+const klOku=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')||[]}catch(e){return[]}},klYaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let dtMesgul=false;
+async function dtKanal(a,no,ad){if(dtMesgul)return;dtMesgul=true;toast(no+' · '+ad);
+  try{for(const c of String(no)){await ihostIstek('/cihaz/'+(a.extId||'dt:stb'),{tus:DT_RAKAM[+c]});await new Promise(r=>setTimeout(r,120))}
+    const son=klOku('aksi-dt-son').filter(n=>n!==no);son.unshift(no);klYaz('aksi-dt-son',son.slice(0,10));}
+  catch(e){errToast(a.name||'Digiturk',e.message)}finally{dtMesgul=false}}
+function openKanallar(a){
+  const bd=document.createElement('div'),p=document.createElement('div');bd.className='kl-bd';p.className='kl';p.setAttribute('role','dialog');p.setAttribute('aria-label','Kanal listesi');
+  const kats=['Favori','Son','Tümü',...new Set(DT_KANAL.map(k=>k[2]))];
+  let fav=klOku('aksi-dt-fav'),kat=fav.length?'Favori':'Tümü',ara='';
+  p.innerHTML='<div class="kl-h"><strong>Kanallar</strong><button type="button" data-x="1" aria-label="Kapat">✕</button></div><input type="search" placeholder="Kanal adı ya da numara" aria-label="Kanal ara"><div class="kl-c"></div><div class="kl-l"></div>';
+  const inp=p.querySelector('input'),ch=p.querySelector('.kl-c'),ls=p.querySelector('.kl-l');
+  const ciz=()=>{ch.innerHTML=kats.map(k=>'<button type="button" data-kat="'+k+'"'+(k===kat&&!ara?' class="on"':'')+'>'+(k==='Favori'?'★ Favoriler':k==='Son'?'Son izlenen':k)+'</button>').join('');
+    const q=ara.toLocaleLowerCase('tr');let l;
+    if(q)l=DT_KANAL.filter(k=>String(k[0]).startsWith(q)||k[1].toLocaleLowerCase('tr').includes(q));
+    else if(kat==='Favori')l=fav.map(n=>DT_KANAL.find(k=>k[0]===n)).filter(Boolean);
+    else if(kat==='Son')l=klOku('aksi-dt-son').map(n=>DT_KANAL.find(k=>k[0]===n)).filter(Boolean);
+    else l=kat==='Tümü'?DT_KANAL:DT_KANAL.filter(k=>k[2]===kat);
+    ls.innerHTML=l.length?l.map(k=>'<div class="kl-r" data-no="'+k[0]+'"><b>'+k[0]+'</b><span>'+esc(k[1])+'<small>'+k[2]+'</small></span><i data-fav="'+k[0]+'" class="'+(fav.includes(k[0])?'on':'')+'" aria-label="Favori">★</i></div>').join('')
+      :'<div class="kl-bos">'+(kat==='Favori'&&!q?'Henüz favori yok. Bir kanalın yanındaki ★ ile ekle.':kat==='Son'&&!q?'Henüz kanal açılmadı.':'Kanal bulunamadı.')+'</div>';};
+  const kapat=()=>{bd.remove();p.remove()};bd.onclick=kapat;
+  inp.oninput=()=>{ara=inp.value.trim();ciz();ls.scrollTop=0};
+  p.onclick=e=>{const t=e.target;
+    if(t.closest('[data-x]'))return kapat();
+    const kb=t.closest('[data-kat]');if(kb){kat=kb.dataset.kat;ara='';inp.value='';ciz();ls.scrollTop=0;return}
+    const fv=t.closest('[data-fav]');if(fv){const n=+fv.dataset.fav;fav=fav.includes(n)?fav.filter(x=>x!==n):[...fav,n];klYaz('aksi-dt-fav',fav);ciz();return}
+    const r=t.closest('[data-no]');if(r){const k=DT_KANAL.find(x=>x[0]===+r.dataset.no);if(navigator.vibrate)navigator.vibrate(12);dtKanal(a,k[0],k[1]);kapat()}};
+  ciz();document.body.append(bd,p);
 }
 // Digiturk uydu alıcısı kumandası (köprü üzerinden /control/rcu). Tuş adları kutunun kabul ettiği adlar.
 function dtGonder(a,govde){ihostIstek('/cihaz/'+(a.extId||'dt:stb'),govde).catch(e=>errToast(a.name,e.message));}
@@ -1280,7 +1330,7 @@ function openDtRemote(a){
     '<div class="rk-mid">'+
       '<div class="rk-rock">'+T('VolumeUp','+','Ses +')+'<span>SES</span>'+T('VolumeDown','−','Ses −')+'</div>'+
       '<div class="rk-dial">'+T('Up','▲','Yukarı','du')+T('Left','◀','Sol','dl')+T('OK','OK','Tamam','dok')+T('Right','▶','Sağ','dr')+T('Down','▼','Aşağı','dd')+'</div>'+
-      '<div class="rk-rock">'+T('ProgramUp','∧','Kanal +')+'<span>KANAL</span>'+T('ProgramDown','∨','Kanal −')+'</div>'+
+      '<div class="rk-rock">'+T('ProgramUp','∧','Kanal +')+KL_BTN+T('ProgramDown','∨','Kanal −')+'</div>'+
     '</div>'+
     '<div class="rk-g">'+T('Back','Geri')+T('Mode','Mod')+T('VOD','VOD')+'</div>'+
     '<div class="rk-g">'+rakam.map(([t,l])=>T(t,l)).join('')+T('IQ','IQ')+T('Zero','0')+T('Mute','Sessiz')+'</div>'+
@@ -1291,6 +1341,7 @@ function openDtRemote(a){
   const t0=performance.now(),erken=()=>performance.now()-t0<400,kapat=()=>{bd.remove();rk.remove()};bd.onclick=()=>{if(!erken())kapat()};
   rk.onclick=e=>{const b=e.target.closest('button');if(!b||erken())return;
     if(b.dataset.x)return kapat();
+    if(b.dataset.kl)return openKanallar(ACC[a.id]||a);
     if(navigator.vibrate)navigator.vibrate(12);
     dtGonder(ACC[a.id]||a,{tus:b.dataset.t})};
   document.body.append(bd,rk);
