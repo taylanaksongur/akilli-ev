@@ -117,12 +117,56 @@ async function groupForAksi(env, auth) {
   return { g, kimlik, k, grup };
 }
 
+/* ---------- Şirket ağı yolu: Imou yayınını bu servis üzerinden geçirir (Imou sunucusunu engelleyen ağlar için) ----------
+   /live ve /play ?vekil=1 ile istenince adresler imzalı ve süreli /v/ adreslerine çevrilir; oynatma listesindeki her satır da
+   aynı imzayla yeniden yazılır. İmzasız ya da süresi geçmiş istek geçmez, yani açık bir vekil değildir. */
+const VEKIL_SURE = 6 * 3600, YAZI = new TextEncoder();
+const b64u = s => btoa(String.fromCharCode(...YAZI.encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uCoz = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+let vAnahtar = null;
+async function imza(env, s) {
+  if (!vAnahtar) { const g = env.IMOU_SECRET; if (!g) throw new Error('Vekil anahtarı yok');
+    vAnahtar = await crypto.subtle.importKey('raw', YAZI.encode('aksi-vekil:' + g), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); }
+  const b = new Uint8Array(await crypto.subtle.sign('HMAC', vAnahtar, YAZI.encode(s))).slice(0, 18);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_');
+}
+async function vekilAdres(env, kok, url, exp) {
+  if (!/^https:\/\//i.test(url || '')) return url;
+  exp = exp || Math.floor(Date.now() / 1000) + VEKIL_SURE;
+  const p = b64u(url);
+  return kok + '/v/' + exp + '.' + await imza(env, exp + '.' + p) + '/' + p;
+}
+async function vekil(req, env, kok) {
+  const cors = { 'Access-Control-Allow-Origin': '*' }, yok = (k, m) => new Response(m, { status: k, headers: cors });
+  const m = new URL(req.url).pathname.match(/^\/v\/(\d{10})\.([\w-]{24})\/([\w-]{8,3000})$/);
+  if (!m || req.method !== 'GET') return yok(404, 'yok');
+  const exp = +m[1]; if (exp * 1000 < Date.now()) return yok(410, 'Süresi doldu');
+  if (await imza(env, exp + '.' + m[3]) !== m[2]) return yok(403, 'Geçersiz imza');
+  let hedef; try { hedef = new URL(b64uCoz(m[3])); } catch { return yok(404, 'yok'); }
+  if (hedef.protocol !== 'https:') return yok(404, 'yok');
+  let r; try { r = await fetch(hedef.href, { headers: { 'User-Agent': req.headers.get('User-Agent') || 'Aksi' } }); } catch { return yok(502, 'Imou sunucusuna ulaşılamadı'); }
+  const h = new Headers(cors); for (const k of ['Content-Type', 'Cache-Control', 'Content-Length']) { const v = r.headers.get(k); if (v) h.set(k, v); }
+  if (r.ok && (/mpegurl/i.test(r.headers.get('Content-Type') || '') || /\.m3u8$/i.test(hedef.pathname))) {
+    const cik = [];
+    for (const l of (await r.text()).split(/\r?\n/)) {
+      if (l && !l.startsWith('#')) cik.push(await vekilAdres(env, kok, new URL(l.trim(), hedef).href, exp));
+      else if (/URI="[^"]+"/.test(l)) { const u = l.match(/URI="([^"]+)"/)[1]; cik.push(l.replace(u, await vekilAdres(env, kok, new URL(u, hedef).href, exp))); }
+      else cik.push(l);
+    }
+    h.set('Content-Type', 'application/vnd.apple.mpegurl'); h.set('Cache-Control', 'no-store'); h.delete('Content-Length');
+    return new Response(cik.join('\n'), { status: 200, headers: h });
+  }
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
 export default {
   async fetch(req, env) {
     const orj = req.headers.get('Origin');
     const cors = { 'Access-Control-Allow-Origin': KAYNAKLAR.includes(orj) ? orj : KAYNAKLAR[0], 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization', 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const u = new URL(req.url), out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: cors });
+    if (u.pathname.startsWith('/v/')) return vekil(req, env, u.origin);   // medya istekleri belirteç taşımaz; imza denetler
+    const vk = u.searchParams.get('vekil') === '1', sar = async d => { if (vk) for (const k of ['hd', 'sd', 'url']) if (d[k]) d[k] = await vekilAdres(env, u.origin, d[k]); return d; };
     let o;
     try { o = await groupForAksi(env, req.headers.get('Authorization')); } catch (e) { o = { durum: e.kod || 503 }; }
     // Kurulum: yönetici, Imou hesabındaki cihazları listeler (kamera listesi boşken de çalışır)
@@ -159,11 +203,11 @@ export default {
       if (u.pathname === '/play') {
         const b = u.searchParams.get('b'), e = u.searchParams.get('e'), k = u.searchParams.get('k') === 'cloudRecord' ? 'cloudRecord' : 'localRecord';
         if (!zam(b) || !zam(e) || b.slice(0, 10) !== e.slice(0, 10)) return out({ error: 'Geçersiz saat aralığı (aynı gün olmalı)' }, 400);
-        return out(await play(kimlik, ck().dev, b, e, k));
+        return out(await sar(await play(kimlik, ck().dev, b, e, k)));
       }
       if (u.pathname === '/live') {
         const c = g[u.searchParams.get('cam')]; if (!c) return out({ error: 'Kamera yok' }, 404);
-        return out(await live(kimlik, c.dev));
+        return out(await sar({ ...await live(kimlik, c.dev) }));
       }
       return out({ error: 'Bilinmeyen istek' }, 404);
     } catch (e) { return out({ error: String(e.message || e) }, e.kod || 502); }

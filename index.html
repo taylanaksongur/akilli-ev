@@ -1643,7 +1643,7 @@ async function camPlay(a){const key=(a.cam||'').trim(),vw=$('#camView');if(!vw)r
   const v=document.createElement('video');v.muted=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('disablepictureinpicture','');vw.prepend(v);
   v.addEventListener('playing',()=>{if(camId!==a.id)return;camFails=0;camErr(false);camChip('live','Canlı')});
   v.addEventListener('loadedmetadata',()=>{if(v.videoWidth)camMode('CANLI · '+q+' · '+v.videoWidth+'×'+v.videoHeight)});
-  try{let r;try{r=await fetch(CAMCFG.api.replace(/\/+$/,'')+'/live?cam='+encodeURIComponent(key),{headers:camBaslik(),cache:'no-store'})}
+  try{let r;try{r=await fetch(CAMCFG.api.replace(/\/+$/,'')+'/live?cam='+encodeURIComponent(key)+sirketQ(),{headers:camBaslik(),cache:'no-store'})}
       catch(e){throw new Error('Kamera köprüsüne ulaşılamadı. Bu önizleme dış bağlantıya izin vermiyor olabilir; paneli GitHub sayfasından aç.')}
     const j=await r.json().catch(()=>({}));if(req!==camReq||camId!==a.id)return;
     if(!r.ok)throw new Error(r.status===401?'Kamera şifresi yanlış. Ayarlar → Kameralar (Imou).':r.status===404?'Köprü bulunamadı; Ayarlar → Kameralar (Imou) bölümündeki köprü adresini kontrol et.':(j.error||'Köprü hata verdi ('+r.status+')'));
@@ -1748,11 +1748,14 @@ function kcBaslat(a,url,canli,req,oynarken,yedek){const vw=$('#camView');
       else if(t==='hata'){if(camCv){camCv.dur();camCv=null}camKcHata=a.id;toast('Canvas açılamadı ('+b.mesaj+'); normal görüntüye geçildi');yedek()}},
     hareket:x=>{if(camId!==a.id)return;camSonHk=x.zaman.toLocaleTimeString('tr-TR');camChip('live','Hareket '+camSonHk);oynarken();
       clearTimeout(kcBaslat.t);kcBaslat.t=setTimeout(()=>{if(camCv&&camId===a.id&&camHist.play==null)camChip('live','Canlı')},3000)}})}
+/* Şirket ağı: Imou sunucusu engelliyse yayın kamera servisi üzerinden gelir (Cloudflare günlük hakkından yer; cihaza özel, canlı yayın ve tekne paneliyle ortak) */
+const sirketQ=()=>window.KameraCanvas&&KameraCanvas.ayar('sirket',false)?'&vekil=1':'';
 function kcTuslar(){if(!window.KameraCanvas)return'';const ac=KameraCanvas.ayar('acik',false),d=KameraCanvas.destek();
   return`<button type="button" data-kc="acik" aria-pressed="${ac&&d}" ${d?'':'disabled title="Bu tarayıcı Canvas desteklemiyor"'}>Canvas</button>`+
+    `<button type="button" data-kc="sirket" aria-pressed="${KameraCanvas.ayar('sirket',false)}" title="Imou sunucusu engelli ağlarda yayını kamera servisi üzerinden al">Şirket ağı</button>`+
     (ac&&d?`<button type="button" data-kc="gece" aria-pressed="${KameraCanvas.ayar('gece',false)}">Gece</button><button type="button" data-kc="hareket" aria-pressed="${KameraCanvas.ayar('hareket',false)}">Hareket</button>`:'')}
 function kcTik(k){const on=!KameraCanvas.ayar(k,false);KameraCanvas.ayarla(k,on);
-  if(k==='acik'){camKcHata=null;camSonHk='';if(!ACC[camId])return;const p=camHist.play;renderCam();if(p!=null)camPlayRec(p);return}
+  if(k==='acik'||k==='sirket'){if(k==='acik'){camKcHata=null;camSonHk=''}if(!ACC[camId])return;const p=camHist.play;renderCam();if(p!=null)camPlayRec(p);return}
   if(camCv){if(k==='gece')camCv.gece(on);else camCv.hareket(on&&camHist.play==null)}
   if(k==='hareket'&&!on){camSonHk='';if(camCv&&camHist.play==null)camChip('live','Canlı')}
   const b=camWin.querySelector('[data-kc="'+k+'"]');if(b)b.setAttribute('aria-pressed',on)}
@@ -1787,7 +1790,7 @@ async function camPlayRec(i){const a=ACC[camId],rec=camHist.list&&camHist.list[i
   const v=document.createElement('video');v.muted=true;v.autoplay=true;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.pointerEvents='auto';vw.prepend(v);
   v.addEventListener('playing',()=>{if(camId===a.id)camChip('demo','Kayıt')});
   const e2=rec.e.slice(0,10)===rec.b.slice(0,10)?rec.e:rec.b.slice(0,10)+' 23:59:59';
-  try{const r=await fetch(camApi()+'/play?cam='+encodeURIComponent(a.cam)+'&b='+encodeURIComponent(rec.b)+'&e='+encodeURIComponent(e2)+'&k='+camHist.kaynak,{headers:camBaslik(),cache:'no-store'});
+  try{const r=await fetch(camApi()+'/play?cam='+encodeURIComponent(a.cam)+'&b='+encodeURIComponent(rec.b)+'&e='+encodeURIComponent(e2)+'&k='+camHist.kaynak+sirketQ(),{headers:camBaslik(),cache:'no-store'});
     const j=await r.json().catch(()=>({}));if(req!==camReq||camId!==a.id)return;if(!r.ok)throw new Error(j.error||'Kayıt açılamadı ('+r.status+')');
     if(kcAcik()&&camKcHata!==a.id){v.remove();camCv=kcBaslat(a,j.url,false,req,()=>{camChip('demo','Kayıt');camMode('KAYIT · CANVAS · '+camHist.day+' '+rec.b.slice(11,16))},()=>camPlayRec(i));return}
     if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=j.url;v.play().catch(()=>{});return}
