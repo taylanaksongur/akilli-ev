@@ -69,13 +69,16 @@ function ac(o){
 
   /* ---- akış: kareleri zamanına göre ver ---- */
   async function akit(bas,benim){
-    let t0=null,w0=0;
+    let t0=null,w0=0,atla=0;
     for await(const f of sink.canvases(bas)){
       if(bitti||benim!==tur)return;
       while(!S.oynuyor){await bekle(80);if(bitti||benim!==tur)return;t0=null}
       if(t0===null){t0=f.timestamp;w0=performance.now()}
       let w=(f.timestamp-t0)*1000/S.hiz-(performance.now()-w0);
       if(w<-1500||w>8000){t0=f.timestamp;w0=performance.now();w=0}
+      /* cihaz yetişemiyorsa geç kalan kareyi çizme: oynatma zaman çizgisinde kalır, canlı yayının gerisine düşüp kopmaz */
+      else if(w<-60&&atla<8){atla++;continue}
+      atla=0;
       if(w>0)await bekle(w);
       if(bitti||benim!==tur)return;
       kareGeldi(f.canvas,f.timestamp)}
