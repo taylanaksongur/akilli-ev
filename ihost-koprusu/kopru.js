@@ -41,14 +41,23 @@ try { cubeToken = cubeToken || fs.readFileSync(TOKEN_DOSYA, 'utf8').trim(); } ca
 // ---- Aksi oturum denetimi: hesap servisinin /ben yanıtı 60 sn önbelleklenir (alan/rol değişikliği en geç 1 dk içinde
 // geçerli olur); geçersiz belirteç 15 sn hatırlanır (hesap servisi boşuna yorulmasın). Hesap servisine ulaşılamazsa
 // istek reddedilir (503), yetki varsayılmaz.
-const oturumlar = new Map(), OTURUM_MS = 60e3, RED_MS = 15e3;
+// Widget belirteci (w_…): son 12 saatte doğrulandıysa komut beklemeden geçer, doğrulama arkada yenilenir. Kaldırılan widget
+// en çok bir komut daha gönderebilir; sonraki istek reddedilir. (Hesap servisi uzakta: her dokunuşta beklemek ışığı geciktiriyordu.)
+const oturumlar = new Map(), OTURUM_MS = 60e3, RED_MS = 15e3, WIDGET_BEKLEMESIZ_MS = 12 * 3600e3;
 async function kullanici(req) {
   const b = req.headers.authorization || '';
   if (!/^Bearer (?:[0-9a-f]{8}\.)?[A-Za-z0-9_-]{20,100}$/.test(b)) return null;
   const t = b.slice(7);
   const o = oturumlar.get(t);
   if (o && o.son > Date.now()) return o.k;
+  if (o && o.k && t.startsWith('w_') && Date.now() - o.son < WIDGET_BEKLEMESIZ_MS) {
+    if (!o.soruyor) { o.soruyor = true; oturumSor(b, t).catch(() => { o.soruyor = false; }); }
+    return o.k;
+  }
   oturumlar.delete(t);
+  return oturumSor(b, t);
+}
+async function oturumSor(b, t) {
   let r;
   try { r = await fetch(HESAP + '/ben' + (GRUP ? '?grup=' + GRUP : ''), { headers: { Authorization: b }, signal: AbortSignal.timeout(5000) }); }
   catch { throw Object.assign(new Error('Hesap servisine ulaşılamadı'), { durum: 503 }); }
